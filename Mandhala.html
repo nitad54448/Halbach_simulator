@@ -591,6 +591,7 @@ let lastMouse = { x: 0, y: 0 };
 let spherical = { theta: 0.6, phi: 1.15, radius: 280 };
 let panOffset = { x: 0, y: 0 };
 let targetView = null;
+let currentViewMode = '3d';
 
 canvas.addEventListener('mousedown', e => {
   if(exportRunning) return;
@@ -996,6 +997,9 @@ function validationErrors(p, checkOffsets = false) {
   const a=p.diam/2+p.holeClr;
   if(a>=p.R) errors.push('Bore radius must be smaller than inner radius');
   if(magnets.length) {
+    const requiredMinR = minimumInnerRadius(p);
+    if(p.R < requiredMinR - 1e-9)
+      errors.push('Inner R too small — enter at least ' + (Math.ceil(requiredMinR * 100) / 100).toFixed(2) + ' mm');
     const b=computeMinOffsets(p);
     if(b.infeasibleFlags.some(Boolean)) errors.push('Cylinders cannot fit inside the outer sphere with the required gaps');
     for(let i=0;i<magnets.length;i++) {
@@ -1237,6 +1241,16 @@ function offsetBounds(params, array, adjacent) {
 }
 function computeMinOffsets(params) { return offsetBounds(params,magnets,neighbours); }
 
+// Inner R is a hard input constraint, independent of optimized offsets.
+function minimumInnerRadius(params) {
+  let required = params.tr + params.gap;
+  for (const list of neighbours) for (const nb of list) {
+    required = Math.max(required, (params.diam + params.gap) / (2 * nb.sinHalfA));
+  }
+  return required;
+}
+
+
 
 // True pairwise constraint check (used in the SA worker — see workerScript).
 // Kept here for reference; the worker has its own copy that operates on its
@@ -1264,25 +1278,17 @@ function applyMinOffsetClamp({ levelUp = true } = {}) {
     if (minOffs[i] > globalMin) globalMin = minOffs[i];
   }
 
-  // Geometric minimum required R
-  let tightestSinHalf = Infinity;
-  for (let i = 0; i < neighbours.length; i++) {
-    for (const nb of neighbours[i]) {
-      if (nb.sinHalfA < tightestSinHalf) tightestSinHalf = nb.sinHalfA;
-    }
-  }
-  const geomMinR = isFinite(tightestSinHalf) && tightestSinHalf > 1e-9
-    ? (params.diam + params.gap) / (2 * tightestSinHalf)
-    : 0;
-  const requiredMinR = Math.max(geomMinR, params.tr + params.gap);
+  const requiredMinR = minimumInnerRadius(params);
+  // Round upward so entering the displayed minimum always passes validation.
+  const minimumText = (Math.ceil(requiredMinR * 100) / 100).toFixed(2);
 
   const maxAllowedInnerR = Math.sqrt(params.R_outer**2-(params.diam/2)**2) - params.len;
   const currentInnerR = params.R + globalMin;
   const clearance = maxAllowedInnerR - currentInnerR;
 
   // Determine if the configuration is valid
-  // Offset adjustment may make a small base radius feasible.
-  const rTooSmall = false;
+  // Offsets cannot compensate for an invalid entered inner radius.
+  const rTooSmall = params.R < requiredMinR - 1e-9;
   const problem = outerTooSmall || infeasible > 0 || clearance < 0 || rTooSmall;
 
   // Only apply the clamp in the valid regime. When infeasible, leave offsets as-is
@@ -1300,13 +1306,13 @@ function applyMinOffsetClamp({ levelUp = true } = {}) {
   if (outerTooSmall) {
     text = `Outer R too small — increase to ≥ ${Math.hypot(params.R + params.len,params.diam/2).toFixed(2)} mm`;
   } else if (infeasible > 0) {
-    text = `min Inner R = ${requiredMinR.toFixed(1)} mm · cylinder too wide for lattice spacing (overlap shown in 3D)`;
+    text = `min Inner R = ${minimumText} mm · cylinder too wide for lattice spacing (overlap shown in 3D)`;
   } else if (clearance < 0) {
-    text = `min Inner R = ${requiredMinR.toFixed(1)} mm · clearance = ${clearance.toFixed(1)} mm (negative — increase Outer R)`;
+    text = `min Inner R = ${minimumText} mm · clearance = ${clearance.toFixed(1)} mm (negative — increase Outer R)`;
   } else if (rTooSmall) {
-    text = `Inner R too small — min Inner R = ${requiredMinR.toFixed(1)} mm (overlap shown in 3D)`;
+    text = `Inner R too small — min Inner R = ${minimumText} mm`;
   } else {
-    text = `min Inner R = ${requiredMinR.toFixed(1)} mm · clearance = ${clearance.toFixed(1)} mm`;
+    text = `min Inner R = ${minimumText} mm · clearance = ${clearance.toFixed(1)} mm`;
   }
 
   const fs = document.getElementById('feasibility-status');
@@ -2181,6 +2187,7 @@ function createOptimizationWorker() {
 function drawBoreProfile(isPrint = false) {
   if(!validInputs(true)) return;
   ++mapToken;
+  document.getElementById('map-computing-overlay').style.display = 'none';
   const range = parseFloat(document.getElementById('testRadius').value);
   const nPts = 100;
   const step = 2 * range / (nPts - 1);
@@ -2415,7 +2422,7 @@ function renderMap2D(plane, grid, isPrint = false) {
       const t = (vMax > vMin) ? (vals[iy*N + ix] - vMin) / (vMax - vMin) : 0;
       const [r, g, b] = heatmap(t);
       for (let dy = 0; dy < Math.ceil(bpp); dy++) for (let dx = 0; dx < Math.ceil(bpp); dx++) {
-        const px2 = Math.floor(ix*bpp) + dx, py2 = Math.floor(iy*bpp) + dy;
+        const px2 = Math.floor(ix*bpp) + dx, py2 = Math.floor((N - 1 - iy)*bpp) + dy;
         if (px2 >= mapSize || py2 >= mapSize) continue;
         const idx = (py2*mapSize + px2)*4;
         img.data[idx] = r; img.data[idx+1] = g; img.data[idx+2] = b; img.data[idx+3] = 255;
@@ -2503,6 +2510,7 @@ function heatmap(t) {
 
 function setView(mode) {
   if(exportRunning) return;
+  currentViewMode = mode;
   ++mapToken;
   document.getElementById('map-computing-overlay').style.display='none';
   document.getElementById('map-container').style.display = 'none';
@@ -2605,7 +2613,8 @@ async function exportPDF() {
   document.querySelectorAll('input, select, button').forEach(el=>{if(!el.disabled){el.disabled=true;disabled.push(el);}});
   const savedUI={background:scene.background,fog:scene.fog?.color.getHex(),grid:gridHelper.visible,axis:axisHelper.visible,
     labels:document.getElementById('showLabels').checked,spherical:{...spherical},pan:{...panOffset},target:targetView,
-    plane:currentMapPlane,display:document.getElementById('map-container').style.display};
+    plane:currentMapPlane,display:document.getElementById('map-container').style.display,
+    activeButton:document.querySelector('.view-btn.active')?.id};
   targetView=null;
 
   document.body.style.cursor = 'wait';
@@ -2621,6 +2630,12 @@ async function exportPDF() {
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const imgW = pageWidth - 2*margin;
+    // Preserve aspect ratio while fitting both printable dimensions.
+    const addPageImage = (data, format, width, height) => {
+      const scale = Math.min(imgW / width, (pageHeight - 15 - margin) / height);
+      const fittedWidth = width * scale, fittedHeight = height * scale;
+      doc.addImage(data, format, (pageWidth - fittedWidth) / 2, 15, fittedWidth, fittedHeight);
+    };
     let y = 10;
 
     // Helper to sanitize unsupported Unicode for standard jsPDF fonts
@@ -2721,7 +2736,7 @@ async function exportPDF() {
       renderer.render(scene, camera);
       const imgData = canvas.toDataURL("image/jpeg", 1.0);
       doc.setFontSize(14); doc.text(cleanStr(`3D View: ${v.name}`), margin, 10);
-      doc.addImage(imgData, 'JPEG', margin, 15, imgW, imgW * (canvas.height / canvas.width));
+      addPageImage(imgData, 'JPEG', canvas.width, canvas.height);
     }
     scene.background = origBg;
     if (scene.fog && origFogColor !== null) scene.fog.color.setHex(origFogColor);
@@ -2748,7 +2763,7 @@ async function exportPDF() {
       doc.setFontSize(14); doc.text(cleanStr(pl.name), margin, 10);
       await pl.run();
       const chartData = mapCanvas.toDataURL("image/png", 1.0);
-      doc.addImage(chartData, 'PNG', margin, 15, imgW, imgW * (mapCanvas.height / mapCanvas.width));
+      addPageImage(chartData, 'PNG', mapCanvas.width, mapCanvas.height);
     }
     if (activePlane === 'bore') drawBoreProfile(false);
     else if (activePlane) await drawMap2D(activePlane, false);
@@ -2763,7 +2778,7 @@ async function exportPDF() {
     doc.addPage();
     doc.setFontSize(14); doc.text(cleanStr("Schlegel Diagram - North Pole View (+Z)"), margin, 10);
     drawSchlegelDiagram(sCtx, 1000, 'north', true);
-    doc.addImage(schlegelCanvas.toDataURL("image/png", 1.0), 'PNG', margin, 15, imgW, imgW);
+    addPageImage(schlegelCanvas.toDataURL("image/png", 1.0), 'PNG', schlegelCanvas.width, schlegelCanvas.height);
 
     // Dipole table
     doc.addPage(); y = 10;
@@ -2784,7 +2799,7 @@ async function exportPDF() {
       const rS = mDotD > 0 ? rInner : rOuter;
       
       const muStr = `(${mag.mu.x.toFixed(3)}, ${mag.mu.y.toFixed(3)}, ${mag.mu.z.toFixed(3)})`;
-      doc.text(cleanStr(`#${i+1}: rN=${rN.toFixed(2)}, rS=${rS.toFixed(2)}  m_hat=${muStr}  orbit=${orbitOf[i]}`), margin, y);
+      doc.text(cleanStr(`#${i+1}: rN=${rN.toFixed(2)}, rS=${rS.toFixed(2)}  m_hat=${muStr}  orbit=${orbitOf[i] + 1}`), margin, y);
       y += 5;
     });
 
@@ -2805,6 +2820,7 @@ async function exportPDF() {
     if(savedUI.plane==='bore') drawBoreProfile();
     else if(savedUI.plane) await drawMap2D(savedUI.plane);
     document.getElementById('map-container').style.display=savedUI.display;
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.id === savedUI.activeButton));
     document.body.style.cursor = 'default';
     if (exportBtn) { exportBtn.disabled = false; exportBtn.textContent = originalBtnText; }
   }
@@ -2853,7 +2869,7 @@ function exportCSV() {
   lines.push(`# Lattice: ${modeLabel} · ${magnets.length} dipoles · ${orbits.length} symmetry orbits`);
   lines.push(`# Geometry: R=${p.R}mm, R_outer=${p.R_outer}mm, test_R=${p.tr}mm`);
   lines.push(`# Cylinder: diam=${p.diam}mm, length=${p.len}mm, gap=${p.gap}mm, Br=${p.Br}T`);
-  lines.push(`# Holder bore: diam=${(p.diam + 2*p.holeClr).toFixed(3)}mm (clearance ${p.holeClr}mm/side) · r_inner_mm is the magnet insertion depth`);
+  lines.push(`# Holder bore: diam=${(p.diam + 2*p.holeClr).toFixed(3)}mm (clearance ${p.holeClr}mm/side) · r_inner_mm is the radial distance from the sphere centre to the magnet inner-face centre (not insertion depth from the holder surface)`);
   lines.push(`# Z access channel: ${p.zBore > 0 ? 'diam=' + (2*p.zBore).toFixed(3) + 'mm along Z' : 'none'}`);
   lines.push(`# Units: all positions in millimetres, angles in degrees, directions unitless`);
   lines.push(`# Coordinate system: right-handed, +X is field direction, +Z is bore axis`);
@@ -3218,7 +3234,7 @@ function exportSTEPHolder() {
     `<b style="color:var(--accent)">STEP holder exported</b><br>` +
     `shell R ${p.R.toFixed(1)} → ${p.R_outer.toFixed(1)} mm · ${magnets.length} radial bores Ø${(2*a).toFixed(2)} mm` +
     (p.zBore > 0 ? ` · Z access channel Ø${(2*p.zBore).toFixed(2)} mm` : '') + `<br>` +
-    `insertion depths (magnet inner face radius) are in the CSV export`, 9000);
+    `magnet inner-face radii (measured from the sphere centre) are in the CSV export`, 9000);
 }
 
 function exportSTEPMagnets() {
@@ -3293,12 +3309,18 @@ function animate(time) {
     spherical.phi    += (targetView.phi    - spherical.phi)    * 0.09;
     spherical.radius += (targetView.radius - spherical.radius) * 0.09;
     if (Math.abs(spherical.theta - targetView.theta) < 1e-4 &&
-        Math.abs(spherical.phi   - targetView.phi)   < 1e-4) targetView = null;
+        Math.abs(spherical.phi   - targetView.phi)   < 1e-4 &&
+        Math.abs(spherical.radius - targetView.radius) < 1e-3) {
+      spherical.theta = targetView.theta;
+      spherical.phi = targetView.phi;
+      spherical.radius = targetView.radius;
+      targetView = null;
+    }
   }
 
   placeCamera(spherical.theta, spherical.phi, spherical.radius, panOffset.x, panOffset.y);
 
-  if (!isMouseDown && !targetView && !optRunning && !exportRunning) spherical.theta += 0.0003;
+  if (currentViewMode === '3d' && !currentMapPlane && !isMouseDown && !targetView && !optRunning && !exportRunning) spherical.theta += 0.0003;
   renderer.render(scene, camera);
 }
 
