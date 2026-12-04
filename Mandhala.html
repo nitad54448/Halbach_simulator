@@ -48,14 +48,6 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
 .progress-bar{height:3px;background:var(--border);border-radius:1px;margin:8px 0;overflow:hidden;}
 .progress-fill{height:100%;background:var(--accent);width:0%;transition:width .1s;border-radius:1px;}
 
-/* Objective slider (Mandhala-style; labels uncolored) */
-.weight-labels{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
-.weight-end{font-size:10px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;font-weight:700;color:var(--muted);}
-.weight-slider{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:linear-gradient(to right,var(--accent),var(--accent3));border-radius:2px;outline:none;cursor:pointer;padding:0;border:none;}
-.weight-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:var(--text);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--border);cursor:grab;transition:transform .15s;}
-.weight-slider::-webkit-slider-thumb:hover{transform:scale(1.15);}
-.weight-slider::-webkit-slider-thumb:active{cursor:grabbing;transform:scale(1.25);}
-.weight-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--text);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--border);cursor:grab;}
 .weight-readout{font-size:11px;color:var(--accent2);text-align:center;margin-top:6px;letter-spacing:.06em;font-weight:700;}
 
 .footer{padding:10px 20px;font-size:10px;color:var(--label);letter-spacing:.05em;margin-top:auto;border-top:1px solid var(--border);text-align:center;}
@@ -91,7 +83,7 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
 <div class="left">
   <div class="brand">
     <h1>Mandhala</h1>
-    <p>RADIAL DIPOLES · LEBEDEV / C60 / FIBONACCI · v2.8</p>
+    <p>RADIAL DIPOLES · LEBEDEV / C60 / FIBONACCI · v2.9</p>
   </div>
 
   <div class="section">
@@ -116,9 +108,9 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
     </div>
     <div class="two-col" style="margin-top:8px;">
       <div class="field-row"><label>Hole clearance (mm)</label>
-        <input type="number" id="holeClr" value="0.2" step="0.05" min="0" oninput="onGeomChange()"></div>
+        <input type="number" id="holeClr" value="0.2" step="0.05" min="0" oninput="onGeomChange(false)"></div>
       <div class="field-row"><label>Z access bore R (mm)</label>
-        <input type="number" id="zBore" value="0" step="1" min="0" onchange="onZBoreChange()"></div>
+        <input type="number" id="zBore" value="0" step="0.5" min="0" oninput="onZBoreInput()" onchange="onZBoreChange()"></div>
     </div>
     <div id="zbore-info" style="font-size:10px;margin-top:3px;text-align:center;color:var(--muted);letter-spacing:.04em;">—</div>
   </div>
@@ -130,7 +122,7 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
       <div class="field-row"><label>Length (mm)</label><input type="number" id="magLen" value="20" step="0.5" oninput="onGeomChange()"></div>
     </div>
     <div class="two-col">
-      <div class="field-row"><label>Min Gap (mm)</label><input type="number" id="magGap" value="2" step="0.5" onchange="onGapChange()"></div>
+      <div class="field-row"><label>Min Gap (mm)</label><input type="number" id="magGap" value="2" step="0.5" min="0" oninput="onGapChange()"></div>
       <div class="field-row"><label>Remanence Br (T)</label><input type="number" id="magBr" value="1.32" step="0.05" oninput="evaluateFieldDebounced()"></div>
     </div>
     <div id="feasibility-status" style="font-size:11px;margin-top:6px;text-align:center;letter-spacing:.05em;color:var(--accent);">—</div>
@@ -168,13 +160,13 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
           <input type="number" id="targetField" value="0.10" step="0.01" min="0" oninput="onTargetEdit('field')">
         </div>
       </div>
-      <div class="weight-readout" id="weightReadout" style="margin-top:8px;">Active: Homogeneity ≤ 100 ppm · maximize |Bx|</div>
+      <div class="weight-readout" id="weightReadout" style="margin-top:8px;">Active: homogeneity ≤ 10000 ppm · maximize |Bx|</div>
       <div id="reachableHint" style="font-size:10px;color:var(--muted);text-align:center;margin-top:3px;letter-spacing:.04em;">—</div>
     </div>
 
     <div class="field-row" style="flex-direction:row;align-items:center;gap:8px;margin-bottom:4px;">
-      <input type="checkbox" id="symLock" checked style="width:auto;">
-      <label for="symLock" id="symLockLabel" style="margin:0;cursor:pointer;">Lock symmetry (13 DOF)</label>
+      <input type="checkbox" id="symLock" checked onchange="updateLatticeUI()" style="width:auto;">
+      <label for="symLock" id="symLockLabel" style="margin:0;cursor:pointer;">Lock D₂ₕ symmetry (7 DOF)</label>
     </div>
 
     <div class="progress-bar"><div class="progress-fill" id="opt-progress"></div></div>
@@ -207,7 +199,7 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
     </div>
   </div>
 
-  <div class="footer">NitaD · Univ Paris-Saclay · 25 July 2026</div>
+  <div class="footer">NitaD · Univ Paris-Saclay · 4 Dec 2026</div>
 </div>
 
 <div class="main">
@@ -223,8 +215,9 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
     <button class="view-btn" id="vbtn-map-xz" onclick="setMapTab('xz')">XZ</button>
     <button class="view-btn" id="vbtn-map-yz" onclick="setMapTab('yz')">YZ</button>
     <div class="sep"></div>
-    <span class="toolbar-label">Bore</span>
+    <span class="toolbar-label">Plots</span>
     <button class="view-btn" id="vbtn-bore" onclick="drawBoreProfile()">Z-Profile</button>
+    <button class="view-btn" id="vbtn-schlegel" onclick="showSchlegelView()">Schlegel</button>
     <div class="spacer"></div>
     <span class="toolbar-label" style="color:var(--accent);font-size:10px;" id="coord-display"></span>
   </div>
@@ -380,7 +373,6 @@ function cylinderField(px, py, pz, cx, cy, cz, mux, muy, muz, a_mm, halfL_mm, Br
     return { Bx: axial*mux, By: axial*muy, Bz: axial*muz };
   }
   const [Bax, Brad] = integrateCylinderCurrent(a, K, rho, d_ax, halfL);
-  if (rho < 1e-12) return { Bx: Bax*mux, By: Bax*muy, Bz: Bax*muz };
   const inv = 1 / rho;
   return {
     Bx: Bax*mux + Brad*(d_e1*e1x + d_e2*e2x)*inv,
@@ -389,14 +381,17 @@ function cylinderField(px, py, pz, cx, cy, cz, mux, muy, muz, a_mm, halfL_mm, Br
   };
 }
 
-// 
-// Lebedev-110 with 2×5 pole caps removed (bore ‖ Z)
+// ═══════════════════════════════════════════════════════════════
+// Exact degree-17 Lebedev-110 (ld0110) octahedral quadrature grid.
+// Orbits: A1 (6) + A3 (8) + 3×B (72) + C (24) = 110 points.
+// With |z| >= 0.9 polar caps (10 pts) and |x| <= 1e-3 YZ-plane sites (10 pts)
+// removed, 90 dipoles remain in 14 D₂ₕ symmetry orbits.
 // ═══════════════════════════════════════════════════════════════
 function generateLebedev110Points() {
   const points = [];
-  const EPS = 1e-5;
+  const EPS = 1e-7;
   const add = (x, y, z) => {
-    const r = Math.sqrt(x*x + y*y + z*z);
+    const r = Math.hypot(x, y, z);
     const v = [x/r, y/r, z/r];
     const perms = [
       [v[0],v[1],v[2]], [v[0],v[2],v[1]], [v[1],v[0],v[2]],
@@ -413,12 +408,13 @@ function generateLebedev110Points() {
       }
     });
   };
-  // Lebedev-110 orbits: 6 + 8 + 24 + 24 + 48 = 110
-  add(1.0, 0.0, 0.0);
-  add(0.577350, 0.577350, 0.577350);
-  add(0.183060, 0.183060, 0.965880); // the near-pole 24-orbit (8 points within |z|>0.9)
-  add(0.695051, 0.695051, 0.174780);
-  add(0.353553, 0.612372, 0.707106);
+  const s3 = 1 / Math.sqrt(3);
+  add(1.0, 0.0, 0.0);                                                   // A1:  6
+  add(s3, s3, s3);                                                      // A3:  8
+  add(0.3956894730560506, 0.3956894730560506, 0.8287699812524884);      // B1: 24
+  add(0.6904210483823481, 0.6904210483823481, 0.2159572918454908);      // B2: 24
+  add(0.1851156353449349, 0.1851156353449349, 0.9651240350865179);      // B3: 24 (8 pts |z|>0.9)
+  add(0.8781589106043409, 0.4783690288116458, 0.0);                     // C1: 24 (8 pts x=0)
   return points;
 }
 
@@ -552,16 +548,25 @@ function buildOrbits(mags) {
 }
 
 
-//three.js
+//three.js (guard against offline / blocked CDN)
+if (typeof THREE === 'undefined') {
+  const msg = 'Three.js failed to load from CDN. Check internet access or bundle three.min.js locally.';
+  const fs = document.getElementById('feasibility-status');
+  if (fs) { fs.textContent = msg; fs.style.color = 'var(--accent3)'; }
+  const tt = document.getElementById('tooltip');
+  if (tt) tt.innerHTML = `<b style="color:var(--accent3)">OFFLINE / CDN ERROR</b><br>${msg}`;
+  throw new Error(msg);
+}
+
 const canvas = document.getElementById('threejs-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080b0f);
-scene.fog = new THREE.Fog(0x080b0f, 400, 900);
+scene.fog = new THREE.Fog(0x080b0f, 600, 1800);
 
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 2000);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
 
 scene.add(new THREE.AmbientLight(0x1a2535, 2.0));
 const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
@@ -570,7 +575,7 @@ scene.add(dirLight);
 const rimLight = new THREE.DirectionalLight(0xa8ff3e, 0.25);
 rimLight.position.set(-2, 0.5, -1);
 scene.add(rimLight);
-const fillLight = new THREE.PointLight(0x00d4ff, 0.3, 400);
+const fillLight = new THREE.PointLight(0x00d4ff, 0.3, 800);
 fillLight.position.set(0, -100, 50);
 scene.add(fillLight);
 
@@ -585,13 +590,33 @@ scene.add(axisHelper);
 const magnetGroup = new THREE.Group();
 scene.add(magnetGroup);
 
-// Orbit controls (manual)
+// Orbit + camera-plane pan controls
 let isMouseDown = false, mouseBtn = 0;
 let lastMouse = { x: 0, y: 0 };
 let spherical = { theta: 0.6, phi: 1.15, radius: 280 };
-let panOffset = { x: 0, y: 0 };
+let panTarget = new THREE.Vector3(0, 0, 0);
 let targetView = null;
 let currentViewMode = '3d';
+
+function modelExtentRadius() {
+  const R = parseFloat(document.getElementById('baseRadius')?.value) || 36;
+  const Ro = parseFloat(document.getElementById('outerRadius')?.value) || 70;
+  const len = parseFloat(document.getElementById('magLen')?.value) || 20;
+  return Math.max(20, Ro, R + len);
+}
+
+function defaultCameraRadius() {
+  return modelExtentRadius() * 3.6;
+}
+
+function panCameraInViewPlane(dx, dy) {
+  const scale = spherical.radius * 0.0012;
+  const right = new THREE.Vector3();
+  const up = new THREE.Vector3();
+  camera.matrixWorld.extractBasis(right, up, new THREE.Vector3());
+  panTarget.addScaledVector(right, -dx * scale);
+  panTarget.addScaledVector(up, dy * scale);
+}
 
 canvas.addEventListener('mousedown', e => {
   if(exportRunning) return;
@@ -607,17 +632,19 @@ window.addEventListener('mousemove', e => {
   if (!isMouseDown) return;
   const dx = e.clientX - lastMouse.x, dy = e.clientY - lastMouse.y;
   if (mouseBtn === 2) {
-    panOffset.x -= dx * 0.18; panOffset.y += dy * 0.18;
+    panCameraInViewPlane(dx, dy);
   } else {
     spherical.theta -= dx * 0.008;
-    spherical.phi = Math.max(0.05, Math.min(Math.PI - 0.05, spherical.phi + dy * 0.008));
+    spherical.phi = Math.max(0.001, Math.min(Math.PI - 0.001, spherical.phi + dy * 0.008));
   }
   lastMouse = { x: e.clientX, y: e.clientY };
   targetView = null;
 });
 canvas.addEventListener('wheel', e => {
   if(exportRunning) return;
-  spherical.radius = Math.max(60, Math.min(700, spherical.radius + e.deltaY * 0.35));
+  const ext = modelExtentRadius();
+  const minR = Math.max(20, ext * 0.8), maxR = Math.max(700, ext * 12);
+  spherical.radius = Math.max(minR, Math.min(maxR, spherical.radius + e.deltaY * (ext * 0.004)));
   targetView = null; e.preventDefault();
 }, { passive: false });
 
@@ -633,13 +660,15 @@ canvas.addEventListener('touchmove', e => {
   if (e.touches.length === 1 && isMouseDown) {
     const dx = e.touches[0].clientX - lastMouse.x, dy = e.touches[0].clientY - lastMouse.y;
     spherical.theta -= dx * 0.008;
-    spherical.phi = Math.max(0.05, Math.min(Math.PI - 0.05, spherical.phi + dy * 0.008));
+    spherical.phi = Math.max(0.001, Math.min(Math.PI - 0.001, spherical.phi + dy * 0.008));
     lastMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     targetView = null;
   }
   if (e.touches.length === 2) {
+    const ext = modelExtentRadius();
+    const minR = Math.max(20, ext * 0.8), maxR = Math.max(700, ext * 12);
     const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    spherical.radius = Math.max(60, Math.min(700, spherical.radius - (d - lastTouchDist) * 0.5));
+    spherical.radius = Math.max(minR, Math.min(maxR, spherical.radius - (d - lastTouchDist) * (ext * 0.006)));
     lastTouchDist = d; targetView = null;
   }
   e.preventDefault();
@@ -651,16 +680,17 @@ canvas.addEventListener('touchend', () => { isMouseDown = false; }, { passive: f
 let magnets = [];
 let orbits = [];
 let orbitOf = []; // orbit index per magnet
+let savedFibN = 48;
+let lastLatticeMode = 'c60';
 let optRunning = false;
 let currentMapPlane = null;
+let lastRenderedMapGrid = null;
+let lastBoreProfileData = null;
 let activeWorkers = [];
 let lastDrawTime = 0;
 let saWatchdog = null;      // aborts the run if every worker goes silent
 let saFailed = false;       // set when a worker dies before finishing
 
-// Terminate every SA worker and release its blob URL. The URL must outlive the
-// Worker constructor (revoking it on the next line is a documented race), so
-// it is stashed on the worker and freed here instead.
 function releaseWorkers() {
   activeWorkers.forEach(w => {
     try { w.terminate(); } catch (e) { /* already gone */ }
@@ -705,33 +735,26 @@ function updateTargetReadout() {
     fieldBox.classList.add('target-inactive');   fieldBox.classList.remove('target-active');
     homogLabel.textContent = 'Max inhomog. (ppm) ●';
     fieldLabel.textContent = 'Min Field |Bx| (T)';
-    readout.textContent = `Active: homogeneity ≤ ${tH.toFixed(0)} ppm · maximize |Bx|`;
+    readout.textContent = `Active: homogeneity ≤ ${(isFinite(tH) ? tH : 0).toFixed(0)} ppm · maximize |Bx|`;
   } else {
     fieldBox.classList.add('target-active');     fieldBox.classList.remove('target-inactive');
     homogBox.classList.add('target-inactive');   homogBox.classList.remove('target-active');
     homogLabel.textContent = 'Max inhomog. (ppm)';
     fieldLabel.textContent = 'Min Field |Bx| (T) ●';
-    readout.textContent = `Active: |Bx| ≥ ${tF.toFixed(3)} T · minimize ppm`;
+    readout.textContent = `Active: |Bx| ≥ ${(isFinite(tF) ? tF : 0).toFixed(3)} T · minimize ppm`;
   }
 }
 
-// Recompute reasonable input ranges based on current geometry & remanence.
-// - targetField upper bound: estimated reachable |Bx| ceiling (not Br — Br is an
-//   absolute ceiling, but the geometry rarely reaches more than ~30-40% of Br).
-//   Lower bound 0. Step scaled.
-// - targetHomog: lower bound 1 ppm, no upper hard cap. Step adapts to current ppm.
 function updateTargetRanges(metrics, range) {
   const fieldInput = document.getElementById('targetField');
-  // `range` is passed in by evaluateField(). estimateFieldRange() costs two
-  // full field sums, and this used to run it a second time on every keystroke.
   let ceiling = (range && isFinite(range.bxStrong)) ? range.bxStrong : NaN;
   if (!isFinite(ceiling)) ceiling = parseFloat(document.getElementById('magBr').value);
   if (!isFinite(ceiling) || ceiling <= 0) ceiling = 1.0;
   fieldInput.min = '0';
-  fieldInput.max = (ceiling * 1.05).toFixed(3);  // tiny headroom for rounding
+  fieldInput.max = (ceiling * 1.02).toFixed(3);
   fieldInput.step = Math.max(0.001, ceiling / 200).toFixed(3);
   let fv = parseFloat(fieldInput.value);
-  if (fv < 0)  { fieldInput.value = '0'; }
+  if (fv < 0) { fieldInput.value = '0'; }
 
   const homogInput = document.getElementById('targetHomog');
   homogInput.min = '1';
@@ -741,116 +764,133 @@ function updateTargetRanges(metrics, range) {
 }
 
 // FULL rebuild — only when the lattice topology itself changes (distribution
-// or Fibonacci N). This necessarily discards the offsets, because the set of
-// magnets is different.
+// or Fibonacci N). Preserves the user's Fibonacci N across lattice switches.
 function onLatticeChange() {
   if(exportRunning || optRunning) return;
-  if(currentLattice()==='fibonacci') {
-    const n=Number(document.getElementById('fibN').value);
-    if(!Number.isInteger(n)||n<20||n>400) {
-      document.getElementById('feasibility-status').textContent='Fibonacci pole count must be an integer from 20 to 400';
-      document.getElementById('btn-opt').disabled=true;return;
+  const mode = currentLattice();
+  const fibEl = document.getElementById('fibN');
+  if (mode === 'fibonacci') {
+    if (lastLatticeMode !== 'fibonacci' && fibEl) {
+      fibEl.disabled = false;
+      fibEl.value = String(savedFibN);
     }
+    const n = Number(fibEl.value);
+    if (!Number.isInteger(n) || n < 20 || n > 400) {
+      const fs = document.getElementById('feasibility-status');
+      fs.textContent = 'Fibonacci pole count must be an integer from 20 to 400';
+      fs.style.color = 'var(--accent3)';
+      document.getElementById('btn-opt').disabled = true;
+      lastLatticeMode = mode;
+      return;
+    }
+    savedFibN = n;
   }
+  lastLatticeMode = mode;
   magnets = buildRadialArray();
   orbits = buildOrbits(magnets);
   orbitOf = new Array(magnets.length).fill(-1);
   orbits.forEach((orb, oi) => orb.forEach(mi => orbitOf[mi] = oi));
   buildNeighbourList();
+  applyMinOffsetClamp({ levelUp: true });
   updateLatticeUI();
-  // Always preview the new lattice, even if the new count creates overlaps.
-  // The clamp and field evaluation retain their feasibility checks.
-  applyMinOffsetClamp();            // levelUp: fresh lattice starts level
-  if(currentMapPlane) setView('3d');
   drawScene();
-  evaluateField();
+  if (currentMapPlane === 'schlegel') showSchlegelView();
+  else if (currentMapPlane) setView('3d');
+  evaluateFieldDebounced(20);
 }
 
 // DIMENSIONAL change only (inner/outer/test radius, cylinder diameter/length,
-// hole clearance). The lattice directions are unchanged, so the offsets are
-// KEPT — previously this rebuilt the array and silently reset every offset to
-// zero, destroying the result of an optimization run on any parameter tweak.
-// Offsets are only re-clamped into the new feasible interval.
-function onGeomChange() {
+// hole clearance). Keeps existing offsets and debounces heavy Biot-Savart sums.
+function onGeomChange(affectsField = true) {
   if(exportRunning || optRunning) return;
-  if(!canDrawGeometry()) { validInputs(); return; }
   if (magnets.length === 0) { onLatticeChange(); return; }
-  // Feasibility controls calculation and export, not the diagnostic preview.
-  // Keep the current offsets when an edit makes the configuration infeasible.
   applyMinOffsetClamp({ levelUp: false });
   updateLatticeUI();
-  if(currentMapPlane) setView('3d');
-  drawScene();
-  evaluateField();
+  if (canDrawGeometry()) drawScene();
+  if (affectsField) {
+    evaluateFieldDebounced();
+    refreshActivePlotDebounced();
+  } else {
+    validInputs();
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  Z-AXIS ACCESS CHANNEL
+//  STEPPED HOLDER BORES & Z-AXIS ACCESS CHANNEL
 //
-//  A cylindrical bore along Z — the bore axis, already free of magnets because
-//  the pole caps are cut — so the working volume can be reached from outside.
-//  Like every magnet bore its axis passes through the sphere centre, so it
-//  meets each spherical face in a plane circle and needs no new machinery in
-//  the STEP writer: it is simply two more entries in the hole list, one per
-//  pole.
-//
-//  Radius limit. Take a magnet bore of radius a whose axis sits at polar angle
-//  θ. Write a point of that bore as  p = t·û + α·ê_meridional + β·ê_azimuthal
-//  with α² + β² ≤ a². Its distance from the Z axis is
-//        ρ² = (t·sinθ + α·cosθ)² + β²
-//  which is smallest for β = 0 and α = −a, i.e. offset straight toward the
-//  axis. On the inner sphere t = hi = √(R² − a²), and ρ grows monotonically
-//  outward from there, so the inner sphere is the binding constraint:
-//        ρ_min = hi·sinθ − a·cosθ
-//  The channel radius must stay below the smallest ρ_min over all magnets.
+//  Each radial holder bore is a stepped pocket:
+//   - Outer magnet pocket of radius a = diam/2 + holeClr, running from the
+//     outer sphere inward to a planar annular seat at h_seat = R + offset_i.
+//   - Inner lip/ejector aperture of radius a_lip < diam/2, running from
+//     h_seat through the inner sphere R. The annular ledge (a_lip .. a) gives
+//     every magnet an exact mechanical stop at its SA-optimized offset and
+//     prevents magnetic forces from pulling dipoles into the sample cavity.
 // ═══════════════════════════════════════════════════════════════
-function maxZBoreRadius(p) {
+function holderBoreRadii(p) {
   const a = p.diam / 2 + p.holeClr;
-  if (a >= p.R) return 0;
-  const hi = Math.sqrt(p.R * p.R - a * a);
-  let lim = p.R * 0.98;                       // must also stay inside the shell
-  for (const mag of magnets) {
+  const shoulder = Math.min(1.5, Math.max(0.4, p.diam * 0.15));
+  const aLip = Math.max(0.5, Math.min(a - 0.3, p.diam / 2 - shoulder));
+  return { a, aLip, wallMin: 0.4 };
+}
+
+function maxZBoreRadius(p) {
+  if (!Number.isFinite(p.R) || p.R <= 0 || !Number.isFinite(p.diam) || p.diam <= 0) return 0;
+  const { a, aLip } = holderBoreRadii(p);
+  if (aLip >= p.R) return 0;
+  const hiLip = Math.sqrt(Math.max(0, p.R * p.R - aLip * aLip));
+  const b = magnets.length ? computeMinOffsets(p) : { minOffs: [] };
+  let lim = p.R * 0.96;
+  magnets.forEach((mag, i) => {
     const sinT = Math.hypot(mag.dir.x, mag.dir.y);
     const cosT = Math.abs(mag.dir.z);
-    const rho = hi * sinT - a * cosT;
-    if (rho < lim) lim = rho;
-  }
+    // Must leave >= 0.2 mm wall to BOTH the inner lip bore and the outer magnet pocket
+    const rhoLip = hiLip * sinT - aLip * cosT - 0.2;
+    const hSeatMin = p.R + Math.max(0, b.minOffs[i] || 0);
+    const rhoPocket = hSeatMin * sinT - a * cosT - 0.2;
+    lim = Math.min(lim, rhoLip, rhoPocket);
+  });
   return Math.max(0, lim);
 }
 
-// Refresh the input's ceiling and the readout. Does NOT force the value down —
-// an over-size channel is left visible in the 3D view (same diagnostic
-// philosophy as the overlapping-cylinder case) and blocked at export time.
+// Refresh the input's ceiling (floored so spinner max never exceeds lim) and
+// readout. Oversized channels remain visible in 3D as a diagnostic and are
+// blocked from export/optimization by validationErrors().
 function refreshZBoreLimit() {
   const inp = document.getElementById('zBore');
   const info = document.getElementById('zbore-info');
   if (!inp) return 0;
   const lim = maxZBoreRadius(getParams());
-  inp.max = lim.toFixed(2);
+  const safeMax = Math.max(0, Math.floor(lim * 100) / 100);
+  inp.max = safeMax.toFixed(2);
   const v = Math.max(0, parseFloat(inp.value) || 0);
   if (info) {
     if (v <= 0) {
-      info.textContent = `no Z channel · max usable radius ${lim.toFixed(2)} mm`;
+      info.textContent = `no Z channel · max usable radius ${safeMax.toFixed(2)} mm`;
       info.style.color = 'var(--muted)';
     } else if (v > lim + 1e-9) {
-      info.textContent = `R = ${v.toFixed(2)} mm EXCEEDS the ${lim.toFixed(2)} mm limit — would break into the magnet bores`;
+      info.textContent = `R = ${v.toFixed(2)} mm EXCEEDS ${safeMax.toFixed(2)} mm limit — breaks into magnet bores`;
       info.style.color = 'var(--accent3)';
     } else {
-      info.textContent = `Z channel Ø ${(2 * v).toFixed(2)} mm · ${(lim - v).toFixed(2)} mm wall to the nearest magnet bore`;
+      info.textContent = `Z channel Ø ${(2 * v).toFixed(2)} mm · ${(lim - v).toFixed(2)} mm min wall to bores`;
       info.style.color = 'var(--accent)';
     }
   }
   return lim;
 }
 
+function onZBoreInput() {
+  if(exportRunning || optRunning) return;
+  refreshZBoreLimit();
+  if (canDrawGeometry()) drawScene();
+  validInputs();
+}
+
 function onZBoreChange() {
   if(exportRunning || optRunning) return;
   const inp = document.getElementById('zBore');
-  const lim = maxZBoreRadius(getParams());
-  let v = Math.max(0, parseFloat(inp.value) || 0);
-  if (v >= lim) v = Math.max(0, Math.floor((lim - 0.01) * 100) / 100);   // snap to the limit
-  inp.value = String(v);
-  onGeomChange();
+  let v = parseFloat(inp.value);
+  if (!Number.isFinite(v) || v < 0) inp.value = '0';
+  onZBoreInput();
 }
 
 // Update UI labels/info that depend on the current lattice and magnet count
@@ -865,12 +905,12 @@ function updateLatticeUI() {
   const symCheck = document.getElementById('symLock');
   if (symLabel && symCheck) {
     if (mode === 'fibonacci') {
-      symLabel.textContent = `No symmetry (${nOrbits} DOF — per-magnet)`;
+      symLabel.textContent = `No symmetry (${N} DOF — per-magnet)`;
       symCheck.disabled = true;
       symLabel.style.opacity = '0.5';
     } else {
-      // Lebedev-110 and C60-48 both have exact D₂ₕ
-      symLabel.textContent = `Lock D₂ₕ symmetry (${nOrbits} DOF)`;
+      const dof = symCheck.checked ? `${nOrbits} DOF` : `${N} DOF unlocked`;
+      symLabel.textContent = `Lock D₂ₕ symmetry (${dof})`;
       symCheck.disabled = false;
       symLabel.style.opacity = '1';
     }
@@ -880,13 +920,12 @@ function updateLatticeUI() {
   const fibN = document.getElementById('fibN');
   if (info) {
     if (mode === 'lebedev') {
-      info.textContent = `Lebedev-110 → pole caps + on-axis cut → ${N} magnets, ${nOrbits} symmetry orbits`;
-      if (fibN) { fibN.disabled = true; fibN.value = N; }
+      info.textContent = `Lebedev-110 (ld0110) → Z-caps + YZ-plane cut → ${N} magnets, ${nOrbits} D₂ₕ orbits`;
+      if (fibN) { fibN.disabled = true; fibN.value = String(N); }
     } else if (mode === 'c60') {
-      info.textContent = `C60 Mandhala → 2 hexagonal caps removed → ${N} magnets, ${nOrbits} symmetry orbits`;
-      if (fibN) { fibN.disabled = true; fibN.value = N; }
+      info.textContent = `C60 Mandhala → 2 hexagonal caps removed → ${N} magnets, ${nOrbits} D₂ₕ orbits`;
+      if (fibN) { fibN.disabled = true; fibN.value = String(N); }
     } else {
-      // Compute min NN angle for the info line
       let minCos = -1;
       for (let i = 0; i < magnets.length; i++) {
         for (const nb of neighbours[i]) {
@@ -895,7 +934,7 @@ function updateLatticeUI() {
         }
       }
       const minAngleDeg = Math.acos(Math.max(-1, Math.min(1, minCos))) * 180 / Math.PI;
-      info.textContent = `Fibonacci N=${fibN.value} → pole cut → ${N} magnets · min NN angle ≈ ${minAngleDeg.toFixed(1)}°`;
+      info.textContent = `Fibonacci N=${savedFibN} → pole & YZ cut → ${N} magnets · min NN ≈ ${minAngleDeg.toFixed(1)}°`;
       if (fibN) fibN.disabled = false;
     }
   }
@@ -903,42 +942,39 @@ function updateLatticeUI() {
   refreshZBoreLimit();
 }
 
-// Called when the user changes the Min Gap or anything else that only affects
-// the clearance constraint — reuses the existing magnets and orbit structure.
 function onGapChange() {
-  if(exportRunning || optRunning || !validInputs()) return;
-  applyMinOffsetClamp();
-  drawScene();
-  evaluateField();
+  if(exportRunning || optRunning) return;
+  applyMinOffsetClamp({ levelUp: false });
+  updateLatticeUI();
+  if (canDrawGeometry()) drawScene();
+  evaluateFieldDebounced();
+  refreshActivePlotDebounced();
 }
 
 function resetGeometry() {
-  if(exportRunning || optRunning || !validInputs()) return;
+  if(exportRunning || optRunning) return;
   magnets.forEach(m => m.offset = 0);
-  applyMinOffsetClamp();
-  drawScene();
+  applyMinOffsetClamp({ levelUp: true });
+  updateLatticeUI();
+  if (canDrawGeometry()) drawScene();
   evaluateField();
+  refreshActivePlotDebounced(10);
 }
 function resetOffsets() { resetGeometry(); }
 
-// Quick estimate of the reachable |Bx| range without running SA.
-// Snaps all magnets to their min/max offset and measures center |Bx|.
-// Returns { bxAtMin, bxAtMax } in Tesla.
-//
-// Caveats: this samples only the two extreme uniform configurations; the actual
-// reachable maximum (with non-uniform offsets) can be slightly higher. We use it
-// as a sanity check, not a hard bound.
+// Exact center |Bx| bounds over the feasible offset box [minOffs, maxOffs].
+// Because every radial dipole contributes positively to +Bx(0,0,0) with strictly
+// decreasing magnitude as offset increases, minOffs achieves the global maximum
+// of |Bx(0,0,0)| and maxOffs achieves the global minimum.
 function estimateFieldRange() {
   const params = getParams();
-  const { minOffs, maxOffs } = computeMinOffsets(params);
+  const { minOffs, maxOffs, infeasibleFlags } = computeMinOffsets(params);
+  if (infeasibleFlags.some(Boolean)) return null;
   const saved = magnets.map(m => m.offset);
-  // Min-offset config (closest packing → typically strongest |Bx|)
   for (let i = 0; i < magnets.length; i++) magnets[i].offset = minOffs[i];
   const bxMin = Math.abs(fieldAt(0, 0, 0, params).bx);
-  // Max-offset config (loosest → typically weakest |Bx|)
   for (let i = 0; i < magnets.length; i++) magnets[i].offset = maxOffs[i];
   const bxMax = Math.abs(fieldAt(0, 0, 0, params).bx);
-  // Restore
   for (let i = 0; i < magnets.length; i++) magnets[i].offset = saved[i];
   return {
     bxStrong: Math.max(bxMin, bxMax),
@@ -971,9 +1007,6 @@ function getParams() {
     Br: parseFloat(document.getElementById('magBr').value),
     holeClr: parseFloat(document.getElementById('holeClr').value),
     zBore: parseFloat(document.getElementById('zBore').value),
-    // Active constraint mode + targets. The OTHER quantity becomes the objective.
-    //   activeTarget='homog' → enforce ppm ≤ targetHomog, maximize |Bx|
-    //   activeTarget='field' → enforce |Bx| ≥ targetField, minimize ppm
     activeTarget: activeTarget,
     targetHomog: parseFloat(document.getElementById('targetHomog').value),
     targetField: parseFloat(document.getElementById('targetField').value)
@@ -993,40 +1026,73 @@ function validationErrors(p, checkOffsets = false) {
     if(!Number.isFinite(p[k])||p[k]<0) errors.push(k+' must be a finite non-negative number');
   if(errors.length) return errors;
   if(p.R_outer<=p.R) errors.push('Outer radius must exceed inner radius');
-  if(p.tr>=p.R) errors.push('Test radius must lie inside the holder cavity');
-  const a=p.diam/2+p.holeClr;
-  if(a>=p.R) errors.push('Bore radius must be smaller than inner radius');
+  if(p.tr>=p.R - 1e-6) errors.push('Test radius must lie inside the holder cavity (< Inner R)');
+  const { a, aLip, wallMin } = holderBoreRadii(p);
+  if(a>=p.R - 1e-6) errors.push('Pocket radius (diam/2 + clearance) must be smaller than Inner R');
   if(magnets.length) {
     const requiredMinR = minimumInnerRadius(p);
     if(p.R < requiredMinR - 1e-9)
       errors.push('Inner R too small — enter at least ' + (Math.ceil(requiredMinR * 100) / 100).toFixed(2) + ' mm');
     const b=computeMinOffsets(p);
-    if(b.infeasibleFlags.some(Boolean)) errors.push('Cylinders cannot fit inside the outer sphere with the required gaps');
+    if(b.infeasibleFlags.some(Boolean)) {
+      const reqOuter = Math.ceil(minimumOuterRadius(p) * 100) / 100;
+      errors.push(`Outer R too small for cylinder length & gaps — need ≥ ${reqOuter.toFixed(2)} mm`);
+    }
     for(let i=0;i<magnets.length;i++) {
-      if(neighbours[i].some(nb=>2*p.R*nb.sinHalfA<=2*a+1e-9)) {
-        errors.push('Magnet bores intersect or touch at the inner sphere'); break;
+      if(neighbours[i].some(nb=>2*p.R*nb.sinHalfA<=2*aLip+wallMin-1e-9)) {
+        errors.push('Inner bore apertures intersect on the inner sphere'); break;
       }
     }
-    if(p.zBore>0 && p.zBore>=maxZBoreRadius(p)-1e-9) errors.push('Z channel must leave a positive wall to magnet bores');
+    if(p.zBore>0 && p.zBore>maxZBoreRadius(p)+1e-9) errors.push('Z channel exceeds safe wall limit to magnet bores');
     if(checkOffsets && magnets.some((m,i)=>!Number.isFinite(m.offset)||m.offset<b.minOffs[i]-1e-8||m.offset>b.maxOffs[i]+1e-8))
       errors.push('Magnet offsets violate the current geometry bounds');
   }
   return errors;
 }
+
+function setSAButtonEnabled(enabled) {
+  const saBtn = document.getElementById('btn-opt');
+  if (!saBtn || optRunning) return;
+  saBtn.disabled = !enabled;
+  saBtn.style.opacity = enabled ? '1' : '0.4';
+  saBtn.style.cursor = enabled ? 'pointer' : 'not-allowed';
+}
+
 function validInputs(checkOffsets = false) {
-  const errors=validationErrors(getParams(),checkOffsets);
-  const fs=document.getElementById('feasibility-status');
-  if(errors.length) {
-    fs.textContent=errors.join(' · ');fs.style.color='var(--accent3)';
-    if(!optRunning) document.getElementById('btn-opt').disabled=true;
-    for(const id of ['sv-Bc','sv-Bx','sv-By','sv-Bz','sv-Var','sv-Score']) document.getElementById(id).textContent='Invalid inputs';
+  const p = getParams();
+  const errors = validationErrors(p, checkOffsets);
+  const fs = document.getElementById('feasibility-status');
+  if (errors.length) {
+    if (fs) { fs.textContent = errors.join(' · '); fs.style.color = 'var(--accent3)'; }
+    setSAButtonEnabled(false);
+    for (const id of ['sv-Bc','sv-Bx','sv-By','sv-Bz','sv-Var','sv-Score'])
+      document.getElementById(id).textContent = 'Invalid inputs';
     return false;
   }
+  if (fs && magnets.length) {
+    const { minOffs, maxOffs } = computeMinOffsets(p);
+    const maxMinOff = Math.max(0, ...minOffs);
+    const travel = Math.max(0, maxOffs[0] - maxMinOff);
+    const minRText = (Math.ceil(minimumInnerRadius(p) * 100) / 100).toFixed(2);
+    const offNote = maxMinOff > 1e-3 ? ` · auto min offset ${maxMinOff.toFixed(2)} mm` : '';
+    fs.textContent = `min Inner R = ${minRText} mm${offNote} · radial travel = ${travel.toFixed(1)} mm`;
+    fs.style.color = 'var(--accent)';
+  }
+  setSAButtonEnabled(true);
   return true;
 }
+
 let exportRunning=false;
 let lastVerification=null;
-function configurationKey(p=getParams()) { return JSON.stringify([['R','R_outer','tr','diam','len','gap','Br','holeClr','zBore','activeTarget','targetHomog','targetField'].map(k=>p[k]),magnets]); }
+// Cache key depends ONLY on physical field-determining parameters and offsets,
+// NOT on targetHomog / targetField / activeTarget / holeClr / zBore.
+function configurationKey(p=getParams()) {
+  return JSON.stringify([
+    currentLattice(),
+    p.R, p.tr, p.diam, p.len, p.Br,
+    magnets.map(m => Number(m.offset.toFixed(9)))
+  ]);
+}
 function verifyConfiguration(p=getParams()) {
   const key=configurationKey(p);
   if(lastVerification?.key===key) return lastVerification.metrics;
@@ -1034,37 +1100,50 @@ function verifyConfiguration(p=getParams()) {
   lastVerification={key,metrics};return metrics;
 }
 
-// Sample on 2 concentric shells (26 + 6 interior = 32 points) for a stable homogeneity estimate.
-// Shared search samples; final candidates use independent dense validation.
+// In the source-free test sphere, Bx is harmonic and sqrt(By²+Bz²) is subharmonic,
+// so by the Maximum Principle both attain their volume extrema on the outer boundary
+// r = 1.0. Using 154 boundary points (26 octahedral + 128 golden-spiral) prevents SA
+// from hiding multipole lobes between symmetry axes.
 const SAMPLE_DIRS = (() => {
   const dirs = [];
-  // Shell 1: 6 axial
   [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].forEach(d => dirs.push({ r: 1.0, d }));
-  // Shell 2: 12 edge
   const s = 1/Math.sqrt(2);
   [[s,s,0],[s,-s,0],[-s,s,0],[-s,-s,0],[s,0,s],[s,0,-s],[-s,0,s],[-s,0,-s],[0,s,s],[0,s,-s],[0,-s,s],[0,-s,-s]]
     .forEach(d => dirs.push({ r: 1.0, d }));
-  // Shell 3: 8 corner
   const t = 1/Math.sqrt(3);
   [[t,t,t],[t,t,-t],[t,-t,t],[t,-t,-t],[-t,t,t],[-t,t,-t],[-t,-t,t],[-t,-t,-t]]
     .forEach(d => dirs.push({ r: 1.0, d }));
-  // Inner shell: half-radius, 6 axial points (catches curvature)
-  [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].forEach(d => dirs.push({ r: 0.5, d }));
+  const ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < 128; i++) {
+    const z = 1 - 2 * (i + 0.5) / 128;
+    const q = Math.sqrt(Math.max(0, 1 - z * z));
+    const th = (i + 0.13) * ga;
+    dirs.push({ r: 1.0, d: [q * Math.cos(th), q * Math.sin(th), z] });
+  }
   return dirs;
 })();
 
-// Independent rotated Fibonacci directions at three radii, plus search samples.
-// This is a dense sampled check, not a proof of a continuous-volume maximum.
+// Independent dense validation: 480 rotated boundary Fibonacci points + 64 interior
+// points + the 154 search points = 698 off-center points.
 function validationDirections() {
   const dirs = SAMPLE_DIRS.slice();
-  for (const r of [0.35, 0.7, 1]) for (let i=0;i<192;i++) {
-    const z=1-2*(i+0.5)/192, t=(i+0.37)*Math.PI*(3-Math.sqrt(5));
-    const q=Math.sqrt(1-z*z);
-    dirs.push({r,d:[q*Math.cos(t),q*Math.sin(t),z]});
+  const ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < 480; i++) {
+    const z = 1 - 2 * (i + 0.5) / 480, th = (i + 0.61) * ga;
+    const q = Math.sqrt(Math.max(0, 1 - z * z));
+    dirs.push({ r: 1.0, d: [q * Math.cos(th), q * Math.sin(th), z] });
+  }
+  for (let i = 0; i < 64; i++) {
+    const z = 1 - 2 * (i + 0.5) / 64, th = (i + 0.37) * ga;
+    const q = Math.sqrt(Math.max(0, 1 - z * z));
+    dirs.push({ r: 0.5, d: [q * Math.cos(th), q * Math.sin(th), z] });
   }
   return dirs;
 }
 const VALIDATION_DIRS = validationDirections();
+
+// Both ppmBx and ppmTrans are normalized by center |Bx(0,0,0)| so metrics are
+// invariant to radial sample weighting and match standard magnetometry practice.
 function metricsFromFlat(values) {
   const cbx=values[0],cby=values[1],cbz=values[2],absBx=Math.abs(cbx),n=values.length/3;
   let minBx=cbx,maxBx=cbx,maxTrans=0,sumBx=0;
@@ -1077,7 +1156,7 @@ function metricsFromFlat(values) {
   const meanBx=sumBx/n;
   let variance=0;
   for(let i=0;i<values.length;i+=3) variance+=(values[i]-meanBx)**2;
-  const ppmBx=Math.abs(meanBx)>1e-12?(maxBx-minBx)/Math.abs(meanBx)*1e6:1e12;
+  const ppmBx=absBx>1e-12?(maxBx-minBx)/absBx*1e6:1e12;
   const ppmTrans=absBx>1e-12?maxTrans/absBx*1e6:1e12;
   return {bCenter:{bx:cbx,by:cby,bz:cbz,b:Math.hypot(cbx,cby,cbz)},absBx,minBx,maxBx,maxTrans,meanBx,stdBx:Math.sqrt(variance/n),ppmBx,ppmTrans};
 }
@@ -1105,8 +1184,6 @@ function betterCandidate(a,b) {
   return a.objective<b.objective;
 }
 
-// Disjoint score intervals: every sampled-feasible state beats every infeasible
-// state, regardless of objective. Annealing can still cross the boundary.
 function computeScore(metrics, params) {
   const rank=candidateRank(metrics,params);
   if(!rank.feasible) return 1+rank.violation/(1+rank.violation);
@@ -1116,10 +1193,11 @@ function computeScore(metrics, params) {
 }
 
 function evaluateField() {
-  if(!validInputs()) return null;
   if(!optRunning) applyMinOffsetClamp({levelUp:false});
+  if(!validInputs()) return null;
   const params = getParams();
-  const metrics = lastVerification?.key===configurationKey(params) ? lastVerification.metrics : computeMetrics(params);
+  const isVerified = lastVerification?.key === configurationKey(params);
+  const metrics = isVerified ? lastVerification.metrics : computeMetrics(params);
   const score = computeScore(metrics, params);
   const c = metrics.bCenter;
 
@@ -1129,9 +1207,10 @@ function evaluateField() {
   document.getElementById('sv-Bz').textContent = c.bz.toExponential(2);
   document.getElementById('sv-Var').textContent =
     `${metrics.ppmBx.toFixed(0)} ppm Bx · ${metrics.ppmTrans.toFixed(0)} ppm YZ`;
-  document.getElementById('sv-Var').title=lastVerification?.key===configurationKey(params) ? 'Validated at 608 off-center points; sampled estimate, not a continuous maximum' : 'Search estimate at 32 off-center points; dense validation runs after optimization and in PDF reports';
+  document.getElementById('sv-Var').title = isVerified
+    ? `Validated at ${VALIDATION_DIRS.length} off-center points (normalized to center |Bx|)`
+    : `Estimated at ${SAMPLE_DIRS.length} boundary points; dense ${VALIDATION_DIRS.length}-point validation runs in SA and PDF reports`;
 
-  // Status indicator: ✓ if constraint satisfied, otherwise show shortfall
   const ppmTotal = metrics.ppmBx + 2 * metrics.ppmTrans;
   let status;
   if (params.activeTarget === 'homog') {
@@ -1147,27 +1226,21 @@ function evaluateField() {
   }
   document.getElementById('sv-Score').textContent = status;
 
-  // ONE call, shared by the range updater and the hint line below.
   let range = null;
   try { range = estimateFieldRange(); } catch (e) { range = null; }
 
   updateTargetRanges(metrics, range);
 
-  // Live "reachable" hint based on the current geometry. Only the field side has
-  // a cheap deterministic ceiling; the ppm floor requires SA, so we just note that.
   const hint = document.getElementById('reachableHint');
   if (hint) {
     hint.textContent = range
-      ? `geometry can reach |Bx| ≈ ${range.bxWeak.toFixed(3)}—${range.bxStrong.toFixed(3)} T`
+      ? `geometry can reach |Bx| = ${range.bxWeak.toFixed(3)}—${range.bxStrong.toFixed(3)} T`
       : '—';
   }
 
   return { metrics, score };
 }
 
-// Debounced wrapper for high-frequency `input` events. A full evaluation is
-// tens of thousands of elliptic-integral calls; running it on every keystroke
-// made the panel unusable.
 let _evalTimer = null;
 function evaluateFieldDebounced(delay = 140) {
   clearTimeout(_evalTimer);
@@ -1175,27 +1248,19 @@ function evaluateFieldDebounced(delay = 140) {
 }
 
 
-//  ANTI-BUMP — per-magnet min offset + pairwise validation
+//  ANTI-BUMP — per-magnet min/max offset bounds
 //
-//  Physical constraint: for any pair of magnets (i, j) with angular
-//  separation α_ij, their axis-to-axis distance must be ≥ (diam + gap).
-//  The tightest point is at the inner faces, so using the SMALLER of
-//  the two inner radii gives a conservative chord:
-//      2 · min(R+off_i, R+off_j) · sin(α_ij/2)  ≥  diam + gap
-//  This is O(1) per pair. Precomputing each magnet's nearest angular
-//  neighbours keeps the full pairwise check cheap (~6 neighbours each).
+//  For any neighbour pair (i, j) at angle α_ij, both magnets and their holder
+//  pockets must clear each other:
+//      2 · min(R+off_i, R+off_j) · sin(α_ij/2) ≥ max(diam + gap, 2·a + wallMin)
+//  And each pocket + magnet must fit inside R_outer:
+//      (R + off_i + len)² + a² ≤ R_outer²
 // ═══════════════════════════════════════════════════════════════
-
-// Precomputed at build time. neighbours[i] = list of {j, cosA, sinHalfA}.
-// We keep only the k closest neighbours (in angle) for each magnet, with
-// k chosen wide enough to catch any pair that could ever collide.
 let neighbours = [];
 
 function buildNeighbourList() {
   const N = magnets.length;
   neighbours = new Array(N);
-  // Keep the 8 closest neighbours — empirically this covers every pair that
-  // can realistically collide on this lattice (typical coordination is 4-6).
   const K = 8;
   for (let i = 0; i < N; i++) {
     const entries = [];
@@ -1204,20 +1269,16 @@ function buildNeighbourList() {
       const cosA = magnets[i].dir.x*magnets[j].dir.x
                  + magnets[i].dir.y*magnets[j].dir.y
                  + magnets[i].dir.z*magnets[j].dir.z;
-      if (cosA >= 0.9999) continue; // self/duplicate
+      if (cosA >= 0.9999) continue;
       entries.push({ j, cosA });
     }
-    entries.sort((a, b) => b.cosA - a.cosA); // largest cosA = smallest angle
+    entries.sort((a, b) => b.cosA - a.cosA);
     neighbours[i] = entries.slice(0, K).map(e => {
       const alpha = Math.acos(Math.max(-1, Math.min(1, e.cosA)));
       return { j: e.j, sinHalfA: Math.sin(alpha / 2) };
     });
   }
 
-  // Symmetrize: "j is one of my k nearest" does not imply "i is one of j's".
-  // Without this, a validation pass that only inspects the magnets that moved
-  // can miss the pair (i, j) when only j moved. Cheap, and it also makes the
-  // full pairwise sweep exact rather than merely conservative.
   for (let i = 0; i < N; i++) {
     for (const nb of neighbours[i]) {
       const back = neighbours[nb.j];
@@ -1226,105 +1287,59 @@ function buildNeighbourList() {
   }
 }
 
-// Per-magnet minimum offset from each magnet's OWN nearest neighbour (assumes
-// that neighbour is at the same or smaller offset, which is the worst case).
-// Returns an array of minimums to clamp against.
 function offsetBounds(params, array, adjacent) {
-  const lower=Math.max(0,params.tr+params.gap-params.R);
-  const outerSquared=params.R_outer**2-(params.diam/2)**2;
-  const upper=outerSquared>0?Math.sqrt(outerSquared)-params.R-params.len:-Infinity;
-  const minOffs=array.map((_,i)=>Math.max(lower,...adjacent[i].map(nb=>
-    (params.diam+params.gap)/(2*nb.sinHalfA)-params.R)));
-  const maxOffs=array.map(()=>upper);
-  const infeasibleFlags=minOffs.map(lo=>lo>upper+1e-9);
-  return {minOffs,maxOffs,infeasibleFlags};
+  const { a, wallMin } = holderBoreRadii(params);
+  const reqSpan = Math.max(params.diam + params.gap, 2 * a + wallMin);
+  const outerSquared = params.R_outer**2 - a**2;
+  const upper = outerSquared > 0 ? Math.sqrt(outerSquared) - params.R - params.len : -Infinity;
+  const minOffs = array.map((_, i) => Math.max(0, ...adjacent[i].map(nb =>
+    reqSpan / (2 * nb.sinHalfA) - params.R)));
+  const maxOffs = array.map(() => upper);
+  const infeasibleFlags = minOffs.map(lo => lo > upper + 1e-9);
+  return { minOffs, maxOffs, infeasibleFlags };
 }
-function computeMinOffsets(params) { return offsetBounds(params,magnets,neighbours); }
+function computeMinOffsets(params) { return offsetBounds(params, magnets, neighbours); }
 
-// Inner R is a hard input constraint, independent of optimized offsets.
+// Minimum holder Inner R: must contain test sphere, exceed pocket radius, and
+// keep inner lip apertures separated by at least wallMin on the inner sphere.
+// Close dipole pairs beyond this are handled automatically via per-magnet minOffs.
 function minimumInnerRadius(params) {
-  let required = params.tr + params.gap;
+  const { a, aLip, wallMin } = holderBoreRadii(params);
+  let required = Math.max(params.tr + 0.05, a + 0.05);
   for (const list of neighbours) for (const nb of list) {
-    required = Math.max(required, (params.diam + params.gap) / (2 * nb.sinHalfA));
+    required = Math.max(required, (2 * aLip + wallMin) / (2 * nb.sinHalfA));
   }
   return required;
 }
 
+function minimumOuterRadius(params) {
+  const { a, wallMin } = holderBoreRadii(params);
+  const reqSpan = Math.max(params.diam + params.gap, 2 * a + wallMin);
+  let maxInner = params.R;
+  for (const list of neighbours) for (const nb of list) {
+    maxInner = Math.max(maxInner, reqSpan / (2 * nb.sinHalfA));
+  }
+  return Math.hypot(maxInner + params.len, a);
+}
 
-
-// True pairwise constraint check (used in the SA worker — see workerScript).
-// Kept here for reference; the worker has its own copy that operates on its
-// local `magnets`/`neighbours`/`params` state.
-
-// Apply min-offset clamping to every magnet. Used after geometry/gap/diam changes
-// so the displayed configuration respects the constraint when feasible.
-// Also updates the feasibility readout in the UI and enables/disables the SA button.
-//
-// DESIGN NOTE: when the geometry is infeasible (R too small, or cylinders too wide,
-// or outer shell too small), we DO NOT clamp offsets. The user sees the cylinders
-// visually overlapping in the 3D view, which is a clearer diagnostic than a text
-// message alone. SA is disabled anyway, so no optimization runs on the invalid state.
+// Clamp offsets into [minOffs, maxOffs] whenever geometry is feasible; leave
+// offsets untouched when infeasible so overlaps remain visible in 3D preview.
 function applyMinOffsetClamp({ levelUp = true } = {}) {
-  if(!validInputs()) return;
-  const params = getParams();
-  const { minOffs, maxOffs, infeasibleFlags } = computeMinOffsets(params);
+  const p = getParams();
+  if (!['R','R_outer','tr','diam','len'].every(k => Number.isFinite(p[k]) && p[k] > 0)) return;
+  if (!Number.isFinite(p.gap) || p.gap < 0 || !Number.isFinite(p.holeClr) || p.holeClr < 0) return;
+  if (!magnets.length) return;
 
-  // Gather feasibility signals BEFORE deciding whether to clamp.
-  const outerTooSmall = Math.hypot(params.R + params.len, params.diam/2) > params.R_outer + 1e-9;
-  let infeasible = 0;
+  const { minOffs, maxOffs, infeasibleFlags } = computeMinOffsets(p);
+  const rTooSmall = p.R < minimumInnerRadius(p) - 1e-9;
+  if (rTooSmall || infeasibleFlags.some(Boolean) || p.R_outer <= p.R) return;
+
   let globalMin = 0;
+  for (let i = 0; i < magnets.length; i++) if (minOffs[i] > globalMin) globalMin = minOffs[i];
+  const floor = i => levelUp ? Math.min(Math.max(minOffs[i], globalMin), maxOffs[i]) : minOffs[i];
   for (let i = 0; i < magnets.length; i++) {
-    if (infeasibleFlags[i]) infeasible++;
-    if (minOffs[i] > globalMin) globalMin = minOffs[i];
-  }
-
-  const requiredMinR = minimumInnerRadius(params);
-  // Round upward so entering the displayed minimum always passes validation.
-  const minimumText = (Math.ceil(requiredMinR * 100) / 100).toFixed(2);
-
-  const maxAllowedInnerR = Math.sqrt(params.R_outer**2-(params.diam/2)**2) - params.len;
-  const currentInnerR = params.R + globalMin;
-  const clearance = maxAllowedInnerR - currentInnerR;
-
-  // Determine if the configuration is valid
-  // Offsets cannot compensate for an invalid entered inner radius.
-  const rTooSmall = params.R < requiredMinR - 1e-9;
-  const problem = outerTooSmall || infeasible > 0 || clearance < 0 || rTooSmall;
-
-  // Only apply the clamp in the valid regime. When infeasible, leave offsets as-is
-  // so the 3D view shows cylinders overlapping — visual feedback for the error.
-  if (!problem) {
-    const floor = i => levelUp ? Math.min(Math.max(minOffs[i], globalMin), maxOffs[i]) : minOffs[i];
-    for (let i = 0; i < magnets.length; i++) {
-      if (magnets[i].offset < floor(i)) magnets[i].offset = floor(i);
-      if (magnets[i].offset > maxOffs[i]) magnets[i].offset = maxOffs[i];
-    }
-  }
-
-  // Compose the status text
-  let text;
-  if (outerTooSmall) {
-    text = `Outer R too small — increase to ≥ ${Math.hypot(params.R + params.len,params.diam/2).toFixed(2)} mm`;
-  } else if (infeasible > 0) {
-    text = `min Inner R = ${minimumText} mm · cylinder too wide for lattice spacing (overlap shown in 3D)`;
-  } else if (clearance < 0) {
-    text = `min Inner R = ${minimumText} mm · clearance = ${clearance.toFixed(1)} mm (negative — increase Outer R)`;
-  } else if (rTooSmall) {
-    text = `Inner R too small — min Inner R = ${minimumText} mm`;
-  } else {
-    text = `min Inner R = ${minimumText} mm · clearance = ${clearance.toFixed(1)} mm`;
-  }
-
-  const fs = document.getElementById('feasibility-status');
-  const saBtn = document.getElementById('btn-opt');
-  if (fs) {
-    fs.textContent = text;
-    fs.style.color = problem ? 'var(--accent3)' : 'var(--accent)';
-  }
-  if (saBtn && !optRunning) {
-    saBtn.disabled = problem;
-    saBtn.style.opacity = problem ? '0.4' : '1';
-    saBtn.style.cursor = problem ? 'not-allowed' : 'pointer';
+    if (magnets[i].offset < floor(i)) magnets[i].offset = floor(i);
+    if (magnets[i].offset > maxOffs[i]) magnets[i].offset = maxOffs[i];
   }
 }
 
@@ -1405,6 +1420,18 @@ function drawScene() {
   const len = parseFloat(document.getElementById('magLen').value);
   const rOuter = parseFloat(document.getElementById('outerRadius').value) || (R + len);
 
+  // Dynamically scale camera far plane, scene fog, and axes helper to model size
+  const ext = Math.max(20, rOuter, R + len);
+  camera.far = Math.max(2500, ext * 30);
+  camera.updateProjectionMatrix();
+  if (scene.fog) {
+    scene.fog.near = ext * 6.5;
+    scene.fog.far = ext * 16;
+  }
+  const axScale = Math.max(0.5, ext / 70);
+  axisHelper.scale.setScalar(axScale);
+  axisHelper.position.set(-ext * 1.25, -ext * 1.25, 0.5);
+
   const bodyGeo = new THREE.CylinderGeometry(diam/2, diam/2, len, 20, 1, true);
   const capGeo = new THREE.CircleGeometry(diam/2 * 1.01, 20);
 
@@ -1412,25 +1439,22 @@ function drawScene() {
   const sCapMat = new THREE.MeshStandardMaterial({ color: 0x3182ce, roughness: 0.35, metalness: 0.2, side: THREE.DoubleSide });
   const bodyMatDefault = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.3, metalness: 0.5 });
 
-  // Inner and outer shells. A Z access channel of radius zb removes a polar
-  // cap of half-angle asin(zb/Rs) from a sphere of radius Rs — wider on the
-  // inner sphere than on the outer one — so both are drawn as bands with those
-  // caps cut away. Previously the spheres stayed closed and the channel looked
-  // like a tube passing through solid material instead of a hole.
   const zb = Math.max(0, parseFloat(document.getElementById('zBore').value) || 0);
+  const zbLim = maxZBoreRadius(getParams());
+  const zbOver = zb > zbLim + 1e-9;
 
   const addShell = (Rs, color, opacity) => {
+    if (zb >= Rs) return; // completely bored out by an oversized Z channel
     const t0 = (zb > 0 && zb < Rs) ? Math.asin(zb / Rs) : 0;
     const geo = new THREE.SphereGeometry(Rs, 48, 32, 0, Math.PI * 2, t0, Math.PI - 2 * t0);
-    geo.rotateX(Math.PI / 2);      // three.js poles sit on +Y; this scene is Z-up
+    geo.rotateX(Math.PI / 2);
     magnetGroup.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
       color, transparent: true, opacity,
-      // an open band needs both faces, a closed sphere reads better from inside
       side: t0 > 0 ? THREE.DoubleSide : THREE.BackSide
     })));
   };
-  addShell(R, 0x00d4ff, 0.03);          // inner shell (bore boundary)
-  addShell(rOuter, 0xa8ff3e, 0.08);     // outer shell (max travel)
+  addShell(R, 0x00d4ff, 0.03);
+  addShell(rOuter, 0xa8ff3e, 0.08);
 
   // Test volume (yellow wireframe) — hidden during white-bg PDF export
   if (scene.background && scene.background.getHex() !== 0xffffff) {
@@ -1439,26 +1463,33 @@ function drawScene() {
     magnetGroup.add(new THREE.LineSegments(tvGeo, tvMat));
   }
 
-  // Z access channel: draw the two cylindrical wall segments that actually
-  // exist in the part — from the inner sphere out to the outer sphere at each
-  // pole — rather than one tube spanning the whole model. These are exactly
-  // the faces the STEP export writes.
-  if (zb > 0 && zb < R) {
-    const hIn  = Math.sqrt(Math.max(0, R * R - zb * zb));
-    const hOut = Math.sqrt(Math.max(0, rOuter * rOuter - zb * zb));
-    const wallGeo = new THREE.CylinderGeometry(zb, zb, Math.max(0.01, hOut - hIn), 48, 1, true);
+  // Z access channel walls (colored orange when oversized into magnet bores)
+  if (zb > 0) {
+    const wallCol = zbOver ? 0xff6b35 : 0x00d4ff;
     const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x00d4ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
-    for (const sgn of [1, -1]) {
+      color: wallCol, transparent: true, opacity: zbOver ? 0.35 : 0.22, side: THREE.DoubleSide });
+    if (zb < R) {
+      const hIn  = Math.sqrt(Math.max(0, R * R - zb * zb));
+      const hOut = Math.sqrt(Math.max(0, rOuter * rOuter - zb * zb));
+      const wallGeo = new THREE.CylinderGeometry(zb, zb, Math.max(0.01, hOut - hIn), 48, 1, true);
+      for (const sgn of [1, -1]) {
+        const w = new THREE.Mesh(wallGeo, wallMat);
+        w.rotation.x = Math.PI / 2;
+        w.position.z = sgn * (hIn + hOut) / 2;
+        magnetGroup.add(w);
+      }
+    } else {
+      const hOut = zb < rOuter ? Math.sqrt(rOuter * rOuter - zb * zb) : rOuter;
+      const wallGeo = new THREE.CylinderGeometry(zb, zb, Math.max(0.01, 2 * hOut), 48, 1, true);
       const w = new THREE.Mesh(wallGeo, wallMat);
-      w.rotation.x = Math.PI / 2;         // cylinder is +Y by default → aim it at +Z
-      w.position.z = sgn * (hIn + hOut) / 2;
+      w.rotation.x = Math.PI / 2;
       magnetGroup.add(w);
     }
   }
 
   const colorByOrbit = document.getElementById('showOrbitColors')?.checked;
   const showLabels = document.getElementById('showLabels')?.checked;
+  const spriteScale = Math.max(8, ext * 0.22);
 
   magnets.forEach((mag, idx) => {
     const grp = new THREE.Group();
@@ -1478,17 +1509,15 @@ function drawScene() {
     bCap.position.y = -(len/2); bCap.rotation.x = Math.PI/2;
     grp.add(bCap);
 
-    // Position: center at R + offset + len/2 along mag.dir
     const dist = R + mag.offset + len/2;
     grp.position.copy(mag.dir).multiplyScalar(dist);
-
-    // Orient: cylinder local +Y axis must align with mag.mu (the moment direction)
     grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mag.mu.clone());
     magnetGroup.add(grp);
 
     if (showLabels) {
-      const outerDist = R + mag.offset + len + 4;
+      const outerDist = R + mag.offset + len + Math.max(3, ext * 0.06);
       const sp = makeTextSprite((idx + 1).toString());
+      sp.scale.set(spriteScale, spriteScale, 1);
       sp.position.copy(mag.dir).multiplyScalar(outerDist);
       sp.userData.type = 'label';
       magnetGroup.add(sp);
@@ -1497,11 +1526,11 @@ function drawScene() {
 }
 
 
-//SA, avec Symétrie, pas pour Fibo... on pourray construire un systeme de type Fibo avec mirroir ?
+// Parallel Simulated Annealing with symmetry orbits and lookup-table acceleration
 async function startOptimization() {
   if (optRunning || exportRunning || !validInputs(true)) return;
   const saBtn = document.getElementById('btn-opt');
-  if (saBtn.disabled) return; // infeasible geometry
+  if (saBtn.disabled) return;
 
   for(const [id,min,max,integer] of [['optIters',1,10000000,true],['optRestarts',1,500,true],['optNudge',0.001,10000,false]]) {
     const v=Number(document.getElementById(id).value);
@@ -1509,7 +1538,6 @@ async function startOptimization() {
       showTooltip('Invalid optimizer setting: '+id+' (allowed '+min+' to '+max+')',6000);return;
     }
   }
-  // A newly enabled symmetry lock also constrains the incumbent.
   if(document.getElementById('symLock').checked && currentLattice()!=='fibonacci') {
     for(const group of orbits) {
       const off=group.reduce((sum,i)=>sum+magnets[i].offset,0)/group.length;
@@ -1517,17 +1545,16 @@ async function startOptimization() {
     }
     applyMinOffsetClamp({levelUp:false});
   }
-  // Feasibility precheck on the active target
+
   const pCheck = getParams();
   if (pCheck.activeTarget === 'field') {
-    const { bxStrong } = estimateFieldRange();
-    if (pCheck.targetField > bxStrong * 1.02) {
+    const range = estimateFieldRange();
+    if (range && pCheck.targetField > range.bxStrong * 1.001) {
       const ok = confirm(
-        `Target |Bx| = ${pCheck.targetField.toFixed(3)} T appears UNREACHABLE.\n` +
-        `Estimated maximum for this geometry: |Bx| ≈ ${bxStrong.toFixed(3)} T ` +
-        `(achieved by snapping all magnets to inner positions).\n\n` +
-        `This is an estimate, not a proof of reachability. ` +
-        `Run anyway and verify the achieved result?`
+        `Target |Bx| = ${pCheck.targetField.toFixed(3)} T exceeds the physical ceiling for this geometry.\n` +
+        `Maximum reachable center |Bx| = ${range.bxStrong.toFixed(3)} T ` +
+        `(achieved when every dipole sits at its minimum allowed offset).\n\n` +
+        `Run anyway to get as close as possible?`
       );
       if (!ok) return;
     }
@@ -1549,31 +1576,27 @@ async function startOptimization() {
     iters: Math.max(1, parseInt(document.getElementById('optIters').value) || 10000),
     maxNudge: Math.max(1e-3, parseFloat(document.getElementById('optNudge').value) || 1),
     restarts: Math.max(1, parseInt(document.getElementById('optRestarts').value) || 1),
-    // The checkbox is left `checked` while `disabled` on Fibonacci, so read the
-    // lattice too rather than trusting the widget.
     symLock: document.getElementById('symLock').checked && currentLattice() !== 'fibonacci'
   };
 
-  let bestRank=candidateRank(verifyConfiguration(params),params);
-  let globalBestScore = computeScore(verifyConfiguration(params), params);
+  const initVerified = verifyConfiguration(params);
+  let bestRank = candidateRank(initVerified, params);
+  let globalBestScore = computeScore(initVerified, params);
   document.getElementById('os-best').textContent = `Best: ${globalBestScore.toFixed(4)}`;
   document.getElementById('os-score').textContent = `Score: ${globalBestScore.toFixed(4)}`;
 
   const numThreads = Math.min(navigator.hardwareConcurrency || 4, 6);
-  console.log(`Starting SA on ${numThreads} parallel threads (symLock=${params.symLock})...`);
-
   let completedThreads = 0;
   let totalProgress = new Array(numThreads).fill(0);
-  const buildFrac = new Array(numThreads).fill(0);
   let lastPaint = 0;
   lastDrawTime = performance.now();
 
-  // Snapshot of current magnets (only offset + dir/mu needed)
   const magnetSnapshot = magnets.map(m => ({
     dir: { x: m.dir.x, y: m.dir.y, z: m.dir.z },
     mu:  { x: m.mu.x,  y: m.mu.y,  z: m.mu.z  },
     offset: m.offset
   }));
+  const bounds = computeMinOffsets(params);
 
   for (let i = 0; i < numThreads; i++) {
     let worker;
@@ -1581,9 +1604,6 @@ async function startOptimization() {
     catch(err) { console.error(err);saFailed=true;stopOptimization();return; }
     activeWorkers.push(worker);
 
-    // Without this, a worker that fails to boot never sends 'done', so
-    // completedThreads never reaches numThreads, finalizeOptimization() never
-    // runs, and the entire left panel stays disabled with no error shown.
     let finished=false;
     const threadFinished = () => {
       if(finished || !optRunning) return;
@@ -1611,33 +1631,26 @@ async function startOptimization() {
         return;
       }
       if (e.data.type === 'newBest') {
-        // Ignore stale results if the lattice was rebuilt mid-run
         if (e.data.offsets.length !== magnets.length) return;
-        const candidate=magnets.map((m,idx)=>({...m,offset:e.data.offsets[idx]}));
-        const bounds=computeMinOffsets(params);
-        if(candidate.some((m,j)=>!Number.isFinite(m.offset)||m.offset<bounds.minOffs[j]-1e-8||m.offset>bounds.maxOffs[j]+1e-8)) return;
-        let verified;
-        try { verified=computeMetrics(params,VALIDATION_DIRS,candidate); }
-        catch(err) { console.error(err);saFailed=true;stopOptimization();return; }
-        const rank=candidateRank(verified,params);
-        if (betterCandidate(rank,bestRank)) {
-          bestRank=rank;
-          globalBestScore = computeScore(verified,params);
+        if (e.data.offsets.some((off, j) => !Number.isFinite(off) || off < bounds.minOffs[j] - 1e-8 || off > bounds.maxOffs[j] + 1e-8)) return;
+        const verified = e.data.verified;
+        if (!verified || !verified.bCenter) return;
+        const rank = candidateRank(verified, params);
+        if (betterCandidate(rank, bestRank)) {
+          bestRank = rank;
+          globalBestScore = computeScore(verified, params);
           e.data.offsets.forEach((off, idx) => { magnets[idx].offset = off; });
-          lastVerification={key:configurationKey(params),metrics:verified};
+          lastVerification = { key: configurationKey(params), metrics: verified };
           document.getElementById('os-best').textContent = `Best: ${globalBestScore.toFixed(4)}`;
         }
       } else if (e.data.type === 'build') {
-        buildFrac[i] = e.data.frac;
-        const mean = e.data.frac; // one table builder shared by all search workers
+        const mean = e.data.frac;
         document.getElementById('opt-progress').style.width = (mean * 100).toFixed(1) + '%';
         document.getElementById('os-iter').textContent =
           'Tabulating field · ' + (mean * 100).toFixed(0) + '%';
         document.getElementById('os-temp').textContent = '—';
         document.getElementById('os-score').textContent = '—';
       } else if (e.data.type === 'progress') {
-        // Always record the counter; only touch the DOM at ~15 Hz. Writing to
-        // layout on every message leaves the browser no time to actually paint.
         totalProgress[i] = e.data.iter;
         const now = performance.now();
         if (now - lastPaint > 66) {
@@ -1657,13 +1670,13 @@ async function startOptimization() {
       }
     };
 
-    const tempMultiplier = Math.pow(0.6, i);
+    const tempMultiplier = Math.pow(0.65, i);
     worker._startPayload = {
       cmd: 'start',
       magnets: magnetSnapshot,
       orbits: orbits,
       neighbours: neighbours,
-      params: { ...params, tempMultiplier, seed: (Date.now() ^ (i * 2654435761)) >>> 0 }
+      params: { ...params, threadIndex: i, tempMultiplier, seed: (Date.now() ^ ((i + 1) * 2654435761)) >>> 0 }
     };
     if(i===0) { worker.postMessage(worker._startPayload);worker._startPayload=null; }
   }
@@ -1675,7 +1688,6 @@ async function startOptimization() {
     if(optRunning) stopOptimization();
     else showTooltip('Optimizer startup failed: '+err.message,8000);
   }
-
 }
 
 function stopOptimization() {
@@ -1683,9 +1695,6 @@ function stopOptimization() {
   finalizeOptimization();
 }
 
-// Disable all left-panel controls during SA (except the Run/Stop button) and
-// restore exactly the ones we disabled, so lattice-dependent disabled states
-// (fibN, symLock) are preserved.
 let _disabledDuringSA = [];
 function setControlsLocked(locked) {
   if (locked) {
@@ -1701,12 +1710,8 @@ function setControlsLocked(locked) {
 }
 
 function finalizeOptimization() {
-  // Re-entrancy guard: Stop can race the last worker's 'done', and a second
-  // pass would call setControlsLocked(false) with an already-drained list,
-  // leaving the panel permanently disabled.
   if (!optRunning) return;
-  optRunning = false;               // set BEFORE applyMinOffsetClamp, which
-                                    // skips the SA-button refresh while running
+  optRunning = false;
   clearTimeout(saWatchdog);
   releaseWorkers();
 
@@ -1714,11 +1719,10 @@ function finalizeOptimization() {
   document.getElementById('btn-opt').textContent = '▶ Run SA';
   document.getElementById('btn-opt').onclick = startOptimization;
 
-  // levelUp:false — the SA already respects per-magnet bounds and pairwise gaps;
-  // raising everything to the global minimum would silently undo the optimization.
   applyMinOffsetClamp({ levelUp: false });
+  updateLatticeUI();
   let result;
-  try { verifyConfiguration();result=evaluateField(); }
+  try { verifyConfiguration(); result = evaluateField(); }
   catch(err) {
     console.error(err);
     document.getElementById('opt-overlay').style.display='none';
@@ -1727,9 +1731,8 @@ function finalizeOptimization() {
     return;
   }
   if(!result) return;
-  const {metrics,score}=result;
+  const {metrics}=result;
   drawScene();
-  // Always switch to the bore Z-profile when the SA finishes
   drawBoreProfile(false);
   document.getElementById('opt-overlay').style.display = 'none';
   document.getElementById('opt-progress').style.width = '0%';
@@ -1738,7 +1741,6 @@ function finalizeOptimization() {
     showTooltip('<b style="color:var(--accent3)">SA ABORTED</b><br>A worker failed or stalled — see the browser console. The best configuration found so far has been kept.', 15000);
     return;
   }
-  // Push the achieved metrics into the bottom-left tooltip as a summary
   const params2 = getParams();
   const ppmTotal = metrics.ppmBx + 2 * metrics.ppmTrans;
   let cstr;
@@ -1750,18 +1752,20 @@ function finalizeOptimization() {
     cstr = `${ok ? '<span style="color:var(--accent)">✓</span>' : '<span style="color:var(--accent3)">✗</span>'} constraint: |Bx| ${Math.abs(metrics.bCenter.bx).toFixed(3)} T ≥ ${params2.targetField.toFixed(3)} T · minimized ppm`;
   }
   const resultMsg =
-    `<b style="color:var(--accent)">SA FINISHED · dense sampled validation</b><br>` +
+    `<b style="color:var(--accent)">SA FINISHED · ${VALIDATION_DIRS.length}-point validation</b><br>` +
     `|Bx| center = ${Math.abs(metrics.bCenter.bx).toFixed(4)} T · |B| = ${metrics.bCenter.b.toFixed(4)} T<br>` +
     `Bx peak-to-peak = ${metrics.ppmBx.toFixed(0)} ppm · transverse leak = ${metrics.ppmTrans.toFixed(0)} ppm<br>` +
     cstr;
-  showTooltip(resultMsg, 60000); // show for a long time
+  showTooltip(resultMsg, 60000);
 }
 
 function createOptimizationWorker() {
   const workerScript = `
     const MU0 = 4e-7 * Math.PI;
     const FIELD_RTOL = 1e-10;
-    const RESYNC_EVERY = 1024;   // bound rounding drift in the running total
+    const RESYNC_EVERY = 1024;
+    const POST_INTERVAL_MS = 120;
+    let lastPost = 0;
 
     ${ellipticKE.toString()}
     ${ringField.toString()}
@@ -1770,6 +1774,7 @@ function createOptimizationWorker() {
 
     const SAMPLE_DIRS = ${JSON.stringify(SAMPLE_DIRS)};
     const VALIDATION_DIRS = ${JSON.stringify(VALIDATION_DIRS)};
+    ${holderBoreRadii.toString()}
     ${offsetBounds.toString()}
     ${metricsFromFlat.toString()}
     ${metricsFromFields.toString()}
@@ -1779,7 +1784,7 @@ function createOptimizationWorker() {
     ${fieldAt.toString()}
     ${computeMetrics.toString()}
 
-    let magnets, orbits, neighbours, params;
+    let magnets, orbits, neighbours, params, searchParams;
     let minOffs, maxOffs;
     let NS, SP, stride;
     let groups, groupOf, nG;
@@ -1787,30 +1792,11 @@ function createOptimizationWorker() {
     let tabs, tabConst, NG;
     let gx, gContrib, totalB, scratch;
 
-    // ─────────────────────────────────────────────────────────────
-    //  WHY THERE IS NO PAIRWISE GAP CHECK ANY MORE
-    //
-    //  The clearance constraint is, for every neighbour pair (i,j):
-    //      2 * min(r_i, r_j) * sin(alpha_ij / 2)  >=  diam + gap
-    //  Because  min(a,b) >= T  <=>  a >= T AND b >= T, this separates
-    //  exactly into two independent per-magnet lower bounds:
-    //      r_i >= T_ij   and   r_j >= T_ij,     T_ij = (diam+gap)/(2 sin(a/2))
-    //  and computeBounds() below sets minOffs[i] = max_j T_ij - R, i.e. the
-    //  tightest of them. The neighbour list is symmetric, so pair (i,j)
-    //  constrains BOTH endpoints. Therefore any configuration with every
-    //  offset inside [minOffs, maxOffs] satisfies every pairwise constraint
-    //  identically — the old validateGap() sweep could never fail, and it was
-    //  the single most expensive thing in the inner loop.
-    //
-    //  The feasible set is now a plain axis-aligned box, which is what makes
-    //  the coordinate polish below valid.
-    // ─────────────────────────────────────────────────────────────
     function computeBounds() {
       const b=offsetBounds(params,magnets,neighbours);
       if(b.infeasibleFlags.some(Boolean)) throw new Error('Infeasible geometry bounds');
       minOffs=b.minOffs;maxOffs=b.maxOffs;
     }
-
 
     function buildSamplePoints() {
       const tr = params.tr;
@@ -1840,20 +1826,6 @@ function createOptimizationWorker() {
       }
     }
 
-    // ─────────────────────────────────────────────────────────────
-    //  TABULATION
-    //
-    //  For a fixed geometry, magnet i's contribution to sample point p is a
-    //  smooth function of ONE scalar: its own offset. Everything else — its
-    //  direction, its moment, the sample position — is frozen. A whole group
-    //  shares an offset, so the group's total contribution is likewise a
-    //  univariate function. So sample it once on a uniform grid and never
-    //  touch an elliptic integral again: the inner loop becomes a 4-tap cubic
-    //  interpolation instead of  (magnets in group) x NS adaptive field integrations.
-    //
-    //  Interpolation accelerates search only. Its error depends on geometry;
-    //  finalists are recomputed by direct adaptive integration at dense samples.
-    // ─────────────────────────────────────────────────────────────
     function buildTables() {
       NG = nG <= 16 ? 96 : (nG <= 64 ? 64 : 48);
       tabs = new Array(nG);
@@ -1894,7 +1866,6 @@ function createOptimizationWorker() {
       self.postMessage({ type: 'build', frac: 1 });
     }
 
-    // 4-point cubic Lagrange interpolation of group g's contribution at offset x.
     function evalGroup(g, x, out) {
       const T = tabs[g];
       if (tabConst[g]) { for (let j = 0; j < stride; j++) out[j] = T[j]; return; }
@@ -1928,8 +1899,6 @@ function createOptimizationWorker() {
       recomputeTotal();
     }
 
-    // Move one group, keeping totalB in step. scratch holds the previous
-    // contribution so the move can be undone exactly.
     function tryMove(g, x) {
       scratch.set(gContrib[g]);
       const oldX = gx[g];
@@ -1947,27 +1916,15 @@ function createOptimizationWorker() {
     }
 
     function scoreNow() {
-      return computeScore(metricsFromFlat(totalB),params);
+      return computeScore(metricsFromFlat(totalB), searchParams);
     }
 
-
-    // Deterministic PRNG so a given seed reproduces a run.
     let rngState = 1;
     function rand() {
       rngState = (rngState * 1664525 + 1013904223) >>> 0;
       return rngState / 4294967296;
     }
 
-    // ─────────────────────────────────────────────────────────────
-    //  COORDINATE POLISH
-    //
-    //  The feasible set is a box and evaluation is ~1 us, so an exhaustive
-    //  coarse scan of each coordinate followed by a golden-section refinement
-    //  inside the winning bracket is both cheap and robust. Unlike a plain
-    //  line search it does not assume the coordinate slice is unimodal, which
-    //  matters because the objective is a range (max - min) and therefore
-    //  only piecewise smooth.
-    // ─────────────────────────────────────────────────────────────
     function polish(maxSweeps) {
       const SCAN = 25, GOLD = 34, PHI = 0.6180339887498949;
       let best = scoreNow();
@@ -1986,7 +1943,6 @@ function createOptimizationWorker() {
             if (s < bs) { bs = s; bx = x; bi = k; }
             undoMove(g, old);
           }
-          // Golden-section inside the bracket around the best scan node.
           let a = bi < 0 ? startX : Math.max(lo, lo + (bi-1)*step);
           let b = bi < 0 ? startX : Math.min(hi, lo + (bi+1)*step);
           if (b - a > 1e-12) {
@@ -2016,37 +1972,27 @@ function createOptimizationWorker() {
         }
         if (!improved) break;
       }
-      recomputeTotal();      // exact resync after the sweep
+      recomputeTotal();
       return scoreNow();
     }
-
-    // Progress is throttled by WALL CLOCK, not by iteration count. At ~1.3 us
-    // per candidate a fixed iteration stride produced tens of thousands of
-    // messages per second across all workers, which starved the main thread of
-    // repaint time and made the progress bar appear frozen. Time-based posting
-    // keeps each worker to ~8 messages/second no matter how fast it runs.
-    let lastPost = 0;
-    const POST_INTERVAL_MS = 120;
 
     function runSA(iters, T0, progBase, progTotal) {
       let cur = scoreNow();
       let best = cur;
       let bestX = Float64Array.from(gx);
       let lastBestIter = 0;
-      // A global shift re-evaluates all nG groups; a single-group move
-      // re-evaluates one. At nG = 135 a flat 10% collective rate made those
-      // moves ~90% of the total run time for no extra search value.
+      let reheatUntil = -1;
       const pGlobal = Math.min(0.1, 3 / nG);
 
       for (let iter = 0; iter < iters; iter++) {
         const frac = iter / iters;
-        const temp = Math.max(T0 * Math.pow(0.001 / 1, frac), 1e-12);
+        const baseTemp = T0 * Math.pow(0.001, frac);
+        const temp = Math.max(iter < reheatUntil ? Math.max(baseTemp, T0 * 0.25) : baseTemp, 1e-12);
 
         if ((iter & (RESYNC_EVERY - 1)) === 0 && iter > 0) { recomputeTotal(); cur = scoreNow(); }
 
         let g = -1, oldX = 0, savedAll = null;
         if (rand() < pGlobal && nG > 1) {
-          // Global shift: move every group by the same delta.
           savedAll = Float64Array.from(gx);
           const delta = (rand()*2 - 1) * params.maxNudge;
           for (let k = 0; k < nG; k++) { gx[k] = clampG(k, gx[k] + delta); evalGroup(k, gx[k], gContrib[k]); }
@@ -2068,15 +2014,20 @@ function createOptimizationWorker() {
           if (savedAll) { setAll(savedAll); } else { undoMove(g, oldX); }
         }
 
-        if (iter - lastBestIter > iters * 0.25) {   // stagnation → reheat
-          for (let k = 0; k < nG; k++) gx[k] = gLo[k] + rand()*(gHi[k] - gLo[k]);
+        // Stagnation → perturb around bestX and briefly boost temperature
+        if (iter - lastBestIter > iters * 0.25) {
+          for (let k = 0; k < nG; k++) {
+            const span = gHi[k] - gLo[k];
+            gx[k] = rand() < 0.5
+              ? clampG(k, bestX[k] + (rand()*2 - 1) * span * 0.25)
+              : bestX[k];
+          }
           setAll(gx);
           cur = scoreNow();
           lastBestIter = iter;
+          reheatUntil = iter + Math.floor(iters * 0.08);
         }
 
-        // Check the clock only every 512 iterations; performance.now() itself
-        // is not free at this loop rate.
         if ((iter & 511) === 0) {
           const now = self.performance.now();
           if (now - lastPost > POST_INTERVAL_MS) {
@@ -2114,7 +2065,6 @@ function createOptimizationWorker() {
       scratch = new Float64Array(stride);
       gx = new Float64Array(nG);
 
-      // Restart 0 starts from the incumbent configuration; the rest are random.
       const incumbent = new Float64Array(nG);
       for (let g = 0; g < nG; g++) {
         let sum = 0;
@@ -2127,157 +2077,242 @@ function createOptimizationWorker() {
       const progTotal = restarts * iters;
 
       let globalBest = Infinity;
-      let verifiedRank=null;
+      let verifiedRank = null;
       const globalBestX = new Float64Array(nG);
 
       for (let r = 0; r < restarts; r++) {
-        if (r === 0) setAll(incumbent);
-        else { for (let g = 0; g < nG; g++) gx[g] = gLo[g] + rand()*(gHi[g] - gLo[g]); setAll(gx); }
+        // Guard margin on targetHomog so boundary-hugging solutions satisfy dense 698-point validation
+        searchParams = params.activeTarget === 'homog'
+          ? { ...params, targetHomog: Math.max(1e-6, params.targetHomog * 0.975) }
+          : { ...params };
 
-        // Auto-tune the starting temperature from the local energy scale.
-        let sum = 0, n = 0;
+        if (r === 0 && (params.threadIndex || 0) === 0) {
+          setAll(incumbent);
+        } else if (r === 0) {
+          for (let g = 0; g < nG; g++)
+            gx[g] = clampG(g, incumbent[g] + (rand()*2 - 1) * params.maxNudge * 0.6);
+          setAll(gx);
+        } else {
+          for (let g = 0; g < nG; g++) gx[g] = gLo[g] + rand()*(gHi[g] - gLo[g]);
+          setAll(gx);
+        }
+
+        // Median energy delta avoids outliers when a single trial crosses the score=1 feasibility cliff
+        const deltas = [];
         const base = scoreNow();
         for (let k = 0; k < 40; k++) {
           const g = (rand()*nG) | 0;
           const o = tryMove(g, gx[g] + (rand()*2 - 1) * params.maxNudge);
           const d = Math.abs(scoreNow() - base);
           undoMove(g, o);
-          if (d > 0) { sum += d; n++; }
+          if (d > 0) deltas.push(d);
         }
-        const T0 = Math.max(1e-9, (n ? sum/n : 0.01) * (params.tempMultiplier || 1));
+        deltas.sort((a, b) => a - b);
+        const med = deltas.length ? deltas[deltas.length >> 1] : 0.01;
+        const T0 = Math.max(1e-9, med * (params.tempMultiplier || 1));
 
         runSA(iters, T0, r*iters, progTotal);
-        // Budget total polish work rather than sweep count, for the same reason.
-        const sc = polish(Math.max(6, Math.min(60, Math.round(400 / nG))));
+        const polishSweeps = Math.max(6, Math.min(60, Math.round(400 / nG)));
+        let sc = polish(polishSweeps);
 
-        // Validate direct integration on independent points before retention.
-        const candidate=magnets.map((m,i)=>({...m,offset:gx[groupOf[i]]}));
+        let candidate = magnets.map((m,i)=>({...m,offset:gx[groupOf[i]]}));
+        let verified = computeMetrics(params, VALIDATION_DIRS, candidate);
+
+        // If 154-pt search met searchParams.targetHomog but 698-pt validation slightly exceeded params.targetHomog,
+        // tighten searchParams.targetHomog proportionally and run a fast corrective polish.
+        if (params.activeTarget === 'homog') {
+          const vPpm = verified.ppmBx + 2 * verified.ppmTrans;
+          const sMetrics = metricsFromFlat(totalB);
+          const sPpm = sMetrics.ppmBx + 2 * sMetrics.ppmTrans;
+          if (vPpm > params.targetHomog && sPpm <= searchParams.targetHomog * 1.01 && vPpm > 0) {
+            searchParams = { ...params, targetHomog: Math.max(1e-6, params.targetHomog * (sPpm / vPpm) * 0.992) };
+            sc = polish(Math.min(12, polishSweeps));
+            candidate = magnets.map((m,i)=>({...m,offset:gx[groupOf[i]]}));
+            verified = computeMetrics(params, VALIDATION_DIRS, candidate);
+          }
+        }
+
         self.postMessage({type:'progress',iter:(r+1)*iters,total:progTotal,temp:0,currentScore:sc});
-        const verified=computeMetrics(params,VALIDATION_DIRS,candidate);
-        const rank=candidateRank(verified,params);
-        if (betterCandidate(rank,verifiedRank)) {
-          verifiedRank=rank;
-          globalBest = computeScore(verified,params);
+        const rank = candidateRank(verified, params);
+        if (betterCandidate(rank, verifiedRank)) {
+          verifiedRank = rank;
+          globalBest = computeScore(verified, params);
           globalBestX.set(gx);
           const offsets = new Array(magnets.length);
           for (let i = 0; i < magnets.length; i++) offsets[i] = gx[groupOf[i]];
-          self.postMessage({ type: 'newBest', score: globalBest, offsets, iter: (r+1)*iters });
+          self.postMessage({ type: 'newBest', score: globalBest, offsets, verified, iter: (r+1)*iters });
         }
       }
 
-      setAll(globalBestX);
-      const offsets = new Array(magnets.length);
-      for (let i = 0; i < magnets.length; i++) offsets[i] = globalBestX[groupOf[i]];
-      self.postMessage({ type: 'newBest', score: globalBest, offsets, iter: progTotal });
       self.postMessage({ type: 'done' });
     };
   `;
   const blob = new Blob([workerScript], { type: 'application/javascript' });
   const url = URL.createObjectURL(blob);
   const worker = new Worker(url);
-  // Revoking on the very next line is a documented race: the script fetch is
-  // asynchronous, so the URL must stay alive until the worker is torn down.
-  // releaseWorkers() frees it.
   worker._blobUrl = url;
   return worker;
 }
 
 
-//bore profile
-function drawBoreProfile(isPrint = false) {
-  if(!validInputs(true)) return;
-  ++mapToken;
-  document.getElementById('map-computing-overlay').style.display = 'none';
-  const range = parseFloat(document.getElementById('testRadius').value);
-  const nPts = 100;
-  const step = 2 * range / (nPts - 1);
-  const params = getParams();
-
-  const axLine = [], bxLine = [], byLine = [], bzLine = [];
-  for (let i = 0; i < nPts; i++) {
-    const t = -range + i * step;
-    const f = fieldAt(0, 0, t, params);
-    axLine.push(t);
-    bxLine.push(f.bx); byLine.push(f.by); bzLine.push(f.bz);
+// ═══════════════════════════════════════════════════════════════
+//  BORE Z-PROFILE (two-panel: full-bore Tesla + test-zone ppm)
+// ═══════════════════════════════════════════════════════════════
+function computeBoreProfileData(params) {
+  const fullRange = Math.max(params.tr * 1.5, params.R_outer * 1.1);
+  const nFull = 121;
+  const zFull = [], bxFull = [], byFull = [], bzFull = [];
+  for (let i = 0; i < nFull; i++) {
+    const z = -fullRange + (2 * fullRange * i) / (nFull - 1);
+    const f = fieldAt(0, 0, z, params);
+    zFull.push(z); bxFull.push(f.bx); byFull.push(f.by); bzFull.push(f.bz);
   }
 
-  const mc = document.getElementById('map-container');
-  mc.style.display = 'flex';
-  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('vbtn-bore').classList.add('active');
-  currentMapPlane = 'bore';
-
-  const c = document.getElementById('map-canvas');
-  const size = Math.min(mc.clientWidth - 40, mc.clientHeight - 60, 600);
-  c.width = size; c.height = size;
-  const ctx = c.getContext('2d');
-  drawLineChart(ctx, size, axLine, bxLine, byLine, bzLine, 'Z', range, isPrint);
-  document.getElementById('map-title').textContent = `Bore field profile along Z axis (±${range} mm)`;
+  const tr = params.tr;
+  const nTest = 101;
+  const f0 = fieldAt(0, 0, 0, params);
+  const bx0 = f0.bx, absBx0 = Math.max(Math.abs(bx0), 1e-12);
+  const zTest = [], dBxPpm = [], bTransPpm = [];
+  for (let i = 0; i < nTest; i++) {
+    const z = -tr + (2 * tr * i) / (nTest - 1);
+    const f = fieldAt(0, 0, z, params);
+    zTest.push(z);
+    dBxPpm.push((f.bx - bx0) / absBx0 * 1e6);
+    bTransPpm.push(Math.hypot(f.by, f.bz) / absBx0 * 1e6);
+  }
+  return { fullRange, tr, bx0, zFull, bxFull, byFull, bzFull, zTest, dBxPpm, bTransPpm };
 }
 
-function drawLineChart(ctx, size, axLine, bxLine, byLine, bzLine, boreAxis, range, isPrint = false) {
+function drawBoreProfile(isPrint = false, targetCanvas = null) {
+  if(!validInputs(true)) return;
+  const params = getParams();
+  const data = computeBoreProfileData(params);
+
+  if (!targetCanvas) {
+    ++mapToken;
+    document.getElementById('map-computing-overlay').style.display = 'none';
+    const mc = document.getElementById('map-container');
+    mc.style.display = 'flex';
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('vbtn-bore').classList.add('active');
+    currentMapPlane = 'bore';
+    lastBoreProfileData = data;
+    lastRenderedMapGrid = null;
+    const c = document.getElementById('map-canvas');
+    const size = Math.max(300, Math.min(mc.clientWidth - 40, mc.clientHeight - 60, 620));
+    c.width = size; c.height = size;
+    drawBoreCharts(c.getContext('2d'), size, data, isPrint);
+    document.getElementById('map-title').textContent =
+      `Z-axis profile: full bore (±${data.fullRange.toFixed(0)} mm) & test zone inhomogeneity (±${data.tr} mm)`;
+  } else {
+    const size = targetCanvas.width;
+    drawBoreCharts(targetCanvas.getContext('2d'), size, data, isPrint);
+  }
+}
+
+function drawBoreCharts(ctx, size, data, isPrint = false) {
   const bg = isPrint ? '#ffffff' : '#080b0f';
   const grid = isPrint ? '#e0e0e0' : '#1a2535';
   const text = isPrint ? '#000000' : '#8899bb';
-  const zeroLine = isPrint ? '#aaaaaa' : '#2a3a4a';
+  const zeroLine = isPrint ? '#999999' : '#2a3a4a';
+  const accentTest = isPrint ? '#aa8800' : '#ffff00';
 
   ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size);
-  const pad = 50, W = size - 2*pad, H = size - 2*pad;
-  const allVals = [...bxLine, ...byLine, ...bzLine];
-  const mn = Math.min(...allVals), mx = Math.max(...allVals);
-  const m = (mx - mn) * 0.1 || 0.01;
-  const vMin = mn - m, vMax = mx + m;
-  const tX = t => pad + (t + range) / (2 * range) * W;
-  const tY = v => pad + H - (v - vMin) / (vMax - vMin) * H;
+  const padL = 62, padR = 22, padT = 22, gapY = 44, padB = 38;
+  const W = Math.max(80, size - padL - padR);
+  const H = Math.max(60, (size - padT - padB - gapY) / 2);
 
-  ctx.strokeStyle = grid; ctx.lineWidth = 0.5;
-  for (let i = 0; i <= 8; i++) {
-    const y = pad + i*H/8; ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + W, y); ctx.stroke();
-    const x = pad + i*W/8; ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, pad + H); ctx.stroke();
-  }
-  ctx.strokeStyle = zeroLine; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(pad, tY(0)); ctx.lineTo(pad + W, tY(0)); ctx.stroke();
+  const drawSubChart = (topY, xVals, xRange, seriesList, yLabel, xLabel, fmtY, markRange = null) => {
+    const allV = seriesList.flatMap(s => s.vals);
+    let mn = Math.min(...allV), mx = Math.max(...allV);
+    if (!isFinite(mn) || !isFinite(mx)) { mn = -1; mx = 1; }
+    const span = mx - mn;
+    const padV = span > 1e-12 ? span * 0.12 : Math.max(Math.abs(mx) * 0.05, 1e-4);
+    const vMin = mn - padV, vMax = mx + padV;
+    const tX = x => padL + (x + xRange) / (2 * xRange) * W;
+    const tY = v => topY + H - (v - vMin) / (vMax - vMin) * H;
 
-  const drawSeries = (vals, color) => {
-    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.8;
-    vals.forEach((v, i) => { i === 0 ? ctx.moveTo(tX(axLine[i]), tY(v)) : ctx.lineTo(tX(axLine[i]), tY(v)); });
-    ctx.stroke();
+    ctx.strokeStyle = grid; ctx.lineWidth = 0.6;
+    for (let i = 0; i <= 4; i++) {
+      const y = topY + i * H / 4;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + W, y); ctx.stroke();
+    }
+    for (let i = 0; i <= 8; i++) {
+      const x = padL + i * W / 8;
+      ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(x, topY + H); ctx.stroke();
+    }
+    if (vMin <= 0 && vMax >= 0) {
+      ctx.strokeStyle = zeroLine; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, tY(0)); ctx.lineTo(padL + W, tY(0)); ctx.stroke();
+    }
+    if (markRange && markRange < xRange) {
+      ctx.save();
+      ctx.strokeStyle = accentTest; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+      for (const sgn of [-1, 1]) {
+        const xm = tX(sgn * markRange);
+        ctx.beginPath(); ctx.moveTo(xm, topY); ctx.lineTo(xm, topY + H); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    seriesList.forEach(({ vals, color }) => {
+      ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.8;
+      vals.forEach((v, i) => { i === 0 ? ctx.moveTo(tX(xVals[i]), tY(v)) : ctx.lineTo(tX(xVals[i]), tY(v)); });
+      ctx.stroke();
+    });
+
+    ctx.strokeStyle = zeroLine; ctx.lineWidth = 1;
+    ctx.strokeRect(padL, topY, W, H);
+
+    ctx.fillStyle = text; ctx.font = '10px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
+    for (let i = 0; i <= 4; i++) {
+      const xv = -xRange + i * xRange / 2;
+      ctx.fillText(xv.toFixed(xRange < 5 ? 1 : 0), tX(xv), topY + H + 13);
+    }
+    ctx.fillText(xLabel, padL + W / 2, topY + H + 27);
+
+    ctx.textAlign = 'right';
+    for (let i = 0; i <= 4; i++) {
+      const v = vMin + i * (vMax - vMin) / 4;
+      ctx.fillText(fmtY(v), padL - 6, tY(v) + 3);
+    }
+    ctx.save(); ctx.translate(13, topY + H / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.font = '11px IBM Plex Mono, monospace';
+    ctx.fillText(yLabel, 0, 0); ctx.restore();
+
+    ctx.font = '11px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
+    let lx = padL + 8;
+    seriesList.forEach(({ label, color }) => {
+      ctx.fillStyle = color; ctx.fillRect(lx, topY + 7, 12, 3);
+      ctx.fillStyle = text; ctx.fillText(label, lx + 16, topY + 11);
+      lx += ctx.measureText(label).width + 30;
+    });
+
+    return { topY, H, padL, W, xRange };
   };
-  drawSeries(bxLine, '#e53e3e');
-  drawSeries(byLine, '#a8ff3e');
-  drawSeries(bzLine, '#00d4ff');
 
-  ctx.fillStyle = text; ctx.font = '12px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
-  ctx.fillText(`Position along ${boreAxis} (mm)`, size/2, size - 8);
-  ctx.save(); ctx.translate(12, size/2); ctx.rotate(-Math.PI/2);
-  ctx.fillText('B (T)', 0, 0); ctx.restore();
-
-  ctx.font = '11px IBM Plex Mono, monospace'; ctx.textAlign = 'center';
-  for (let i = 0; i <= 4; i++) {
-    const t = -range + i*range/2;
-    ctx.fillStyle = text; ctx.fillText(t.toFixed(0), tX(t), pad + H + 14);
-  }
-  ctx.textAlign = 'right';
-  for (let i = 0; i <= 4; i++) {
-    const v = vMin + i*(vMax - vMin)/4;
-    ctx.fillStyle = text; ctx.fillText(v.toFixed(4), pad - 6, tY(v) + 4);
-  }
-
-  ctx.font = '12px IBM Plex Mono, monospace'; ctx.textAlign = 'left';
-  [['Bx','#e53e3e'],['By','#a8ff3e'],['Bz','#00d4ff']].forEach(([l, c], i) => {
-    ctx.fillStyle = c; ctx.fillRect(pad + 10 + i*50, pad + 8, 14, 3);
-    ctx.fillStyle = text; ctx.fillText(l, pad + 26 + i*50, pad + 12);
-  });
+  const c1 = drawSubChart(
+    padT, data.zFull, data.fullRange,
+    [
+      { label: 'Bx', vals: data.bxFull, color: '#e53e3e' },
+      { label: 'By', vals: data.byFull, color: isPrint ? '#2b8a3e' : '#a8ff3e' },
+      { label: 'Bz', vals: data.bzFull, color: isPrint ? '#0b7285' : '#00d4ff' }
+    ],
+    'B (T)', 'Full Z-bore position (mm)', v => v.toFixed(3), data.tr
+  );
+  const c2 = drawSubChart(
+    padT + H + gapY, data.zTest, data.tr,
+    [
+      { label: 'ΔBx/Bx0', vals: data.dBxPpm, color: '#e53e3e' },
+      { label: '|Byz|/Bx0', vals: data.bTransPpm, color: isPrint ? '#0b7285' : '#00d4ff' }
+    ],
+    'Deviation (ppm)', 'Test-volume Z position (mm)', v => v.toFixed(Math.abs(v) < 10 ? 1 : 0)
+  );
+  data._layout = { c1, c2 };
 }
 
 // ═══════════════════════════════════════════════════════════════
 //  2D |B| MAPS
-//
-//  An 80x80 grid is 6400 field points; adaptive integration over 48 magnets
-//  is ~7.4 million elliptic-integral evaluations. Running that on the main
-//  thread froze the tab for tens of seconds (and exportPDF did it three times
-//  over), so the grid is computed in a dedicated worker and only the drawing
-//  happens on the main thread.
 // ═══════════════════════════════════════════════════════════════
 let fieldWorker = null;
 let fieldWorkerUrl = null;
@@ -2320,7 +2355,7 @@ function getFieldWorker() {
           if (bv > vMax) vMax = bv;
         }
       }
-      self.postMessage({ id, vals: out, vMin, vMax, N }, [out.buffer]);
+      self.postMessage({ id, vals: out, vMin, vMax, N, ext, plane }, [out.buffer]);
     };
   `;
   try {
@@ -2347,8 +2382,6 @@ function getFieldWorker() {
   return fieldWorker;
 }
 
-// Synchronous fallback used when Workers are unavailable (file:// on some
-// browsers, locked-down environments).
 function computeMapGridSync(plane, ext, N, params) {
   const step = 2 * ext / (N - 1);
   const vals = new Float64Array(N * N);
@@ -2367,7 +2400,7 @@ function computeMapGridSync(plane, ext, N, params) {
       if (bv > vMax) vMax = bv;
     }
   }
-  return { vals, vMin, vMax, N };
+  return { vals, vMin, vMax, N, ext, plane };
 }
 
 function computeMapGrid(plane, ext, N, params) {
@@ -2385,16 +2418,20 @@ function computeMapGrid(plane, ext, N, params) {
   });
 }
 
-//cartes 2D pour B
-function renderMap2D(plane, grid, isPrint = false) {
-  const mc = document.getElementById('map-container');
-  const c  = document.getElementById('map-canvas');
+function formatFieldBound(val, span) {
+  if (!isFinite(val)) return '—';
+  const decimals = span < 1e-5 ? 7 : (span < 1e-3 ? 6 : 4);
+  return val.toFixed(decimals) + ' T';
+}
 
-  const padL = 45, padB = 40, padR = 90, padT = 20;
-  // Guard against a viewport too narrow to hold the padding: mapSize used to
-  // be able to go <= 0, and createImageData(0, 0) throws IndexSizeError.
-  const size = Math.max(padL + padR + 120,
-                        Math.min(mc.clientWidth - 40, mc.clientHeight - 60, 600));
+function renderMap2D(plane, grid, isPrint = false, targetCanvas = null) {
+  const mc = document.getElementById('map-container');
+  const c  = targetCanvas || document.getElementById('map-canvas');
+
+  const padL = 56, padB = 48, padR = 115, padT = 24;
+  const size = targetCanvas
+    ? targetCanvas.width
+    : Math.max(padL + padR + 140, Math.min(mc.clientWidth - 40, mc.clientHeight - 60, 620));
   const mapSize = Math.max(120, size - padL - padR);
 
   c.width = size;
@@ -2402,24 +2439,26 @@ function renderMap2D(plane, grid, isPrint = false) {
   const ctx = c.getContext('2d');
 
   const bg = isPrint ? '#ffffff' : '#080b0f';
+  const bgRGB = isPrint ? [255, 255, 255] : [8, 11, 15];
   const textCol = isPrint ? '#000000' : '#e2eaf5';
   const borderCol = isPrint ? '#445566' : '#2a3a4a';
   ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
 
-  const ext = parseFloat(document.getElementById('testRadius').value);
+  const ext = grid.ext || parseFloat(document.getElementById('testRadius').value);
   const N = grid.N, vals = grid.vals;
-  let vMin = grid.vMin, vMax = grid.vMax;
+  const vMin = grid.vMin, vMax = grid.vMax;
+  const span = Math.max(0, vMax - vMin);
 
-
-
-
-
+  // Pre-fill ImageData with exact background RGBA so putImageData never punches transparent holes
   const img = ctx.createImageData(mapSize, mapSize);
+  for (let p = 0; p < img.data.length; p += 4) {
+    img.data[p] = bgRGB[0]; img.data[p+1] = bgRGB[1]; img.data[p+2] = bgRGB[2]; img.data[p+3] = 255;
+  }
   const bpp = mapSize / N;
   for (let iy = 0; iy < N; iy++) {
     for (let ix = 0; ix < N; ix++) {
       if(!Number.isFinite(vals[iy*N+ix])) continue;
-      const t = (vMax > vMin) ? (vals[iy*N + ix] - vMin) / (vMax - vMin) : 0;
+      const t = (span > 0) ? (vals[iy*N + ix] - vMin) / span : 0.5;
       const [r, g, b] = heatmap(t);
       for (let dy = 0; dy < Math.ceil(bpp); dy++) for (let dx = 0; dx < Math.ceil(bpp); dx++) {
         const px2 = Math.floor(ix*bpp) + dx, py2 = Math.floor((N - 1 - iy)*bpp) + dy;
@@ -2431,7 +2470,15 @@ function renderMap2D(plane, grid, isPrint = false) {
   }
   ctx.putImageData(img, padL, padT);
 
-  ctx.strokeStyle = borderCol; ctx.fillStyle = textCol; ctx.lineWidth = 1;
+  // Circular boundary outline
+  ctx.strokeStyle = borderCol; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(padL + mapSize / 2, padT + mapSize / 2, mapSize / 2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeRect(padL, padT, mapSize, mapSize);
+
+  const [hAxis, vAxis] = plane === 'xy' ? ['X', 'Y'] : (plane === 'xz' ? ['X', 'Z'] : ['Y', 'Z']);
+  ctx.fillStyle = textCol;
   ctx.font = '11px IBM Plex Mono, monospace';
   ctx.textAlign = 'right';
   for (let i = 0; i <= 4; i++) {
@@ -2440,7 +2487,14 @@ function renderMap2D(plane, grid, isPrint = false) {
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL - 5, y); ctx.stroke();
     ctx.fillText(val.toFixed(1), padL - 8, y + 3);
   }
-  ctx.textAlign = 'center';
+  ctx.save();
+  ctx.translate(14, padT + mapSize / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center'; ctx.font = 'bold 11px IBM Plex Mono, monospace';
+  ctx.fillText(`${vAxis} (mm)`, 0, 0);
+  ctx.restore();
+
+  ctx.textAlign = 'center'; ctx.font = '11px IBM Plex Mono, monospace';
   for (let i = 0; i <= 4; i++) {
     const val = -ext + (i * 2*ext / 4);
     const x = padL + (i*mapSize/4);
@@ -2448,10 +2502,10 @@ function renderMap2D(plane, grid, isPrint = false) {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 5); ctx.stroke();
     ctx.fillText(val.toFixed(1), x, y + 15);
   }
-  ctx.font = 'bold 12px IBM Plex Mono, monospace';
-  ctx.fillText("mm", padL + mapSize + 15, padT + mapSize + 15);
+  ctx.font = 'bold 11px IBM Plex Mono, monospace';
+  ctx.fillText(`${hAxis} (mm)`, padL + mapSize / 2, padT + mapSize + 35);
 
-  const cbX = padL + mapSize + 15, cbY = padT, cbW = 12, cbH = mapSize;
+  const cbX = padL + mapSize + 14, cbY = padT, cbW = 12, cbH = mapSize;
   const cg = ctx.createLinearGradient(cbX, cbY, cbX, cbY + cbH);
   cg.addColorStop(0,   'rgb(200,0,0)');
   cg.addColorStop(0.2, 'rgb(255,50,0)');
@@ -2461,13 +2515,66 @@ function renderMap2D(plane, grid, isPrint = false) {
   cg.addColorStop(1,   'rgb(0,0,128)');
   ctx.fillStyle = cg; ctx.fillRect(cbX, cbY, cbW, cbH);
   ctx.strokeRect(cbX, cbY, cbW, cbH);
-  ctx.fillStyle = textCol; ctx.textAlign = 'left';
-  ctx.fillText(vMax.toFixed(4) + " T", cbX + 15, cbY + 10);
-  ctx.fillText(vMin.toFixed(4) + " T", cbX + 15, cbY + cbH);
+  ctx.fillStyle = textCol; ctx.textAlign = 'left'; ctx.font = '10px IBM Plex Mono, monospace';
+  ctx.fillText(formatFieldBound(vMax, span), cbX + 16, cbY + 9);
+  ctx.fillText(formatFieldBound(0.5 * (vMax + vMin), span), cbX + 16, cbY + cbH / 2 + 3);
+  ctx.fillText(formatFieldBound(vMin, span), cbX + 16, cbY + cbH);
 
-  document.getElementById('map-title').textContent = `${plane.toUpperCase()} plane · |B| (T)`;
-  document.getElementById('map-computing-overlay').style.display = 'none';
+  const meanB = 0.5 * (vMax + vMin);
+  const spreadPpm = meanB > 1e-12 ? (span / meanB * 1e6).toFixed(0) : '0';
+  if (!targetCanvas) {
+    lastRenderedMapGrid = { ...grid, padL, padT, mapSize, hAxis, vAxis };
+    lastBoreProfileData = null;
+    document.getElementById('map-title').textContent =
+      `${plane.toUpperCase()} plane · |B| (T) · Δ|B| = ${spreadPpm} ppm inside R = ${ext} mm`;
+    document.getElementById('map-computing-overlay').style.display = 'none';
+  }
 }
+
+// Live coordinate & field readout when hovering over 2D maps or Z-profile
+const mapCanvasEl = document.getElementById('map-canvas');
+mapCanvasEl.addEventListener('mousemove', e => {
+  const cd = document.getElementById('coord-display');
+  if (!cd) return;
+  const rect = mapCanvasEl.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (mapCanvasEl.width / Math.max(1, rect.width));
+  const my = (e.clientY - rect.top) * (mapCanvasEl.height / Math.max(1, rect.height));
+
+  if (currentMapPlane && ['xy', 'xz', 'yz'].includes(currentMapPlane) && lastRenderedMapGrid) {
+    const { padL, padT, mapSize, N, vals, ext, hAxis, vAxis } = lastRenderedMapGrid;
+    const fx = (mx - padL) / mapSize, fy = 1 - (my - padT) / mapSize;
+    if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) {
+      const u = -ext + fx * 2 * ext, v = -ext + fy * 2 * ext;
+      const ix = Math.min(N - 1, Math.max(0, Math.round(fx * (N - 1))));
+      const iy = Math.min(N - 1, Math.max(0, Math.round(fy * (N - 1))));
+      const bVal = vals[iy * N + ix];
+      cd.textContent = Number.isFinite(bVal)
+        ? `${hAxis}=${u.toFixed(2)} mm  ${vAxis}=${v.toFixed(2)} mm  |B|=${bVal.toFixed(6)} T`
+        : `${hAxis}=${u.toFixed(2)} mm  ${vAxis}=${v.toFixed(2)} mm  (outside test R)`;
+      return;
+    }
+  } else if (currentMapPlane === 'bore' && lastBoreProfileData?._layout) {
+    const { c1, c2 } = lastBoreProfileData._layout;
+    for (const [box, zs, vals, unit] of [
+      [c1, lastBoreProfileData.zFull, lastBoreProfileData.bxFull, 'T'],
+      [c2, lastBoreProfileData.zTest, lastBoreProfileData.dBxPpm, 'ppm']
+    ]) {
+      if (mx >= box.padL && mx <= box.padL + box.W && my >= box.topY && my <= box.topY + box.H) {
+        const f = (mx - box.padL) / box.W;
+        const idx = Math.min(zs.length - 1, Math.max(0, Math.round(f * (zs.length - 1))));
+        cd.textContent = unit === 'T'
+          ? `Z=${zs[idx].toFixed(2)} mm  Bx=${vals[idx].toFixed(5)} T`
+          : `Z=${zs[idx].toFixed(2)} mm  ΔBx=${vals[idx].toFixed(1)} ppm`;
+        return;
+      }
+    }
+  }
+  cd.textContent = '';
+});
+mapCanvasEl.addEventListener('mouseleave', () => {
+  const cd = document.getElementById('coord-display');
+  if (cd) cd.textContent = '';
+});
 
 function setMapTab(plane) {
   if(exportRunning || !validInputs(true)) return;
@@ -2478,30 +2585,48 @@ function setMapTab(plane) {
   drawMap2D(plane);
 }
 
-// Token so that rapidly switching tabs discards stale grids instead of
-// painting them over the newer one.
+function showSchlegelView() {
+  if (exportRunning || !magnets.length) return;
+  ++mapToken;
+  currentMapPlane = 'schlegel';
+  lastRenderedMapGrid = null;
+  lastBoreProfileData = null;
+  document.getElementById('map-computing-overlay').style.display = 'none';
+  const mc = document.getElementById('map-container');
+  mc.style.display = 'flex';
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('vbtn-schlegel').classList.add('active');
+  const c = document.getElementById('map-canvas');
+  const size = Math.max(320, Math.min(mc.clientWidth - 40, mc.clientHeight - 60, 640));
+  c.width = size; c.height = size;
+  drawSchlegelDiagram(c.getContext('2d'), size, 'north', false);
+  document.getElementById('map-title').textContent =
+    `Schlegel stereographic map (+Z pole view · ${magnets.length} dipoles)`;
+}
+
 let mapToken = 0;
 const MAP_GRID_N = 80;
 
-async function drawMap2D(plane, isPrint = false) {
+async function drawMap2D(plane, isPrint = false, targetCanvas = null) {
   if(!validInputs(true)) { if(isPrint) throw new Error('Invalid map geometry');return; }
   const overlay = document.getElementById('map-computing-overlay');
-  const myToken = ++mapToken;
-  if (!isPrint) overlay.style.display = 'flex';
+  const myToken = targetCanvas ? mapToken : ++mapToken;
+  if (!isPrint && !targetCanvas) overlay.style.display = 'flex';
   try {
     const params = getParams();
     const ext = params.tr;
     const grid = await computeMapGrid(plane, ext, MAP_GRID_N, params);
-    if (!isPrint && myToken !== mapToken) return; // superseded
-    renderMap2D(plane, grid, isPrint);
+    if (!targetCanvas && !isPrint && myToken !== mapToken) return;
+    renderMap2D(plane, grid, isPrint, targetCanvas);
   } catch (e) {
     if(isPrint) throw e;
     console.error('Map computation failed:', e);
     document.getElementById('map-title').textContent = 'Map computation failed — see console';
   } finally {
-    if(myToken===mapToken) overlay.style.display = 'none';
+    if(!targetCanvas && myToken === mapToken) overlay.style.display = 'none';
   }
 }
+
 function heatmap(t) {
   const stops = [[0,0,128],[0,128,200],[0,200,80],[200,200,0],[255,50,0],[200,0,0]];
   const s = t*(stops.length - 1), i = Math.min(Math.floor(s), stops.length - 2), f = s - i;
@@ -2512,69 +2637,82 @@ function setView(mode) {
   if(exportRunning) return;
   currentViewMode = mode;
   ++mapToken;
-  document.getElementById('map-computing-overlay').style.display='none';
+  document.getElementById('map-computing-overlay').style.display = 'none';
   document.getElementById('map-container').style.display = 'none';
+  document.getElementById('coord-display').textContent = '';
   currentMapPlane = null;
+  lastRenderedMapGrid = null;
+  lastBoreProfileData = null;
+  panTarget.set(0, 0, 0);
   document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('vbtn-' + mode).classList.add('active');
-  const R = parseFloat(document.getElementById('baseRadius').value) || 80;
-  const fitRadius = R * 5.5;
+  const fitRadius = defaultCameraRadius();
+  // Top (+Z): theta = Math.PI, phi = 0 places +X right and +Y up via continuous -phi_hat up-vector
   if (mode === '3d')    targetView = { theta: 0.6, phi: 1.15, radius: fitRadius };
-  if (mode === 'top')   targetView = { theta: 0, phi: 0.01, radius: fitRadius };
+  if (mode === 'top')   targetView = { theta: Math.PI, phi: 1e-4, radius: fitRadius };
   if (mode === 'front') targetView = { theta: 0, phi: Math.PI/2, radius: fitRadius };
   if (mode === 'side')  targetView = { theta: Math.PI/2, phi: Math.PI/2, radius: fitRadius };
 }
 
 
+// Adaptive Schlegel stereographic projection from +Z (or -Z) with orientation axes and legend
 function drawSchlegelDiagram(ctx, size, view = 'north', isPrint = false) {
   const bg = isPrint ? '#ffffff' : '#080b0f';
   const textCol = isPrint ? '#000000' : '#e2eaf5';
+  const mutedCol = isPrint ? '#555555' : '#8899bb';
   const lineCol = isPrint ? '#cccccc' : '#2a3a4a';
 
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, size, size);
+  if (!magnets.length) return;
 
-  // 1. Stereographic projection from the selected pole
   const projected = magnets.map((mag, i) => {
-    // Calculate polarity based on moment and direction
     const mDotD = mag.mu.x * mag.dir.x + mag.mu.y * mag.dir.y + mag.mu.z * mag.dir.z;
-    const pol = mDotD > 0 ? -1 : 1; // 1 = North inward, -1 = South inward
-
-    // 1.05 factor ensures projection doesn't warp to infinity near the pole
+    const pol = mDotD > 0 ? -1 : 1; // 1 = North inward (-X hemi), -1 = South inward (+X hemi)
     const z = view === 'north' ? mag.dir.z : -mag.dir.z;
-    const factor = 1 / (1.05 - z); 
-    
+    const factor = 1 / (1.08 - z);
     return {
       idx: i,
       x: mag.dir.x * factor,
-      y: (view === 'north' ? mag.dir.y : -mag.dir.y) * factor, // Flip Y for south to maintain visual handedness
-      pol: pol,
+      y: (view === 'north' ? mag.dir.y : -mag.dir.y) * factor,
+      pol,
       v3: mag.dir
     };
   });
 
-  // 2. Center and scale perfectly around the true origin
-  let maxR = 0;
+  let maxR = 1e-6;
   projected.forEach(p => {
     const r = Math.hypot(p.x, p.y);
     if (r > maxR) maxR = r;
   });
 
-  const pad = 40;
-  const cx = size / 2, cy = size / 2;
-  const scale = (size / 2 - pad) / maxR;
+  const padTop = 36, padBottom = 46, padSide = 42;
+  const cx = size / 2, cy = padTop + (size - padTop - padBottom) / 2;
+  const plotRadius = Math.max(60, Math.min(size / 2 - padSide, (size - padTop - padBottom) / 2 - 12));
+  const scale = plotRadius / maxR;
 
   projected.forEach(p => {
     p.px = cx + p.x * scale;
-    p.py = cy - p.y * scale; // Invert Y for canvas drawing
+    p.py = cy - p.y * scale;
   });
 
-  // 3. Draw C60 edges
+  // Adaptive topological neighbor edges: connect mutual local nearest neighbors
+  const N = projected.length;
+  const localMin = new Float64Array(N).fill(Infinity);
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      if (i === j) continue;
+      const d = projected[i].v3.distanceTo(projected[j].v3);
+      if (d < localMin[i]) localMin[i] = d;
+    }
+  }
   ctx.strokeStyle = lineCol;
-  ctx.lineWidth = 2;
-  for (let i = 0; i < projected.length; i++) {
-    for (let j = i + 1; j < projected.length; j++) {
-      if (projected[i].v3.distanceTo(projected[j].v3) < 0.45) {
+  ctx.lineWidth = Math.max(1, size / 500);
+  for (let i = 0; i < N; i++) {
+    for (let j = i + 1; j < N; j++) {
+      const d = projected[i].v3.distanceTo(projected[j].v3);
+      const thresh = 1.32 * Math.min(localMin[i], localMin[j]);
+      if (d <= thresh) {
         ctx.beginPath();
         ctx.moveTo(projected[i].px, projected[i].py);
         ctx.lineTo(projected[j].px, projected[j].py);
@@ -2583,43 +2721,83 @@ function drawSchlegelDiagram(ctx, size, view = 'north', isPrint = false) {
     }
   }
 
-  // 4. Draw numbered nodes
+  // Orientation axes (+X field direction, +Y) in top-left corner
+  const axOrigX = 28, axOrigY = 48, axLen = Math.max(18, size * 0.04);
+  ctx.strokeStyle = isPrint ? '#333333' : '#a8ff3e';
+  ctx.fillStyle = isPrint ? '#333333' : '#a8ff3e';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(axOrigX, axOrigY); ctx.lineTo(axOrigX + axLen, axOrigY);
+  ctx.moveTo(axOrigX, axOrigY); ctx.lineTo(axOrigX, axOrigY - axLen);
+  ctx.stroke();
+  ctx.font = `bold ${Math.max(10, Math.round(size * 0.014))}px IBM Plex Mono, monospace`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('+X (B)', axOrigX + axLen + 4, axOrigY);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText(view === 'north' ? '+Y' : '-Y', axOrigX, axOrigY - axLen - 3);
+
+  // Adaptive node radius & font size so dense Fibonacci grids stay legible
+  const nodeR = Math.max(5, Math.min(15, (size / 640) * (N > 180 ? 7.5 : N > 90 ? 10 : 13.5)));
+  const fontPx = Math.max(7, Math.round(nodeR * 0.82));
+  ctx.font = `bold ${fontPx}px IBM Plex Mono, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
   projected.forEach(p => {
     ctx.beginPath();
-    ctx.arc(p.px, p.py, 14, 0, Math.PI * 2);
-    
-    // Polarity 1 = North inward -> Outside is South (Blue)
-    // Polarity -1 = South inward -> Outside is North (Red)
-    ctx.fillStyle = p.pol === 1 ? (isPrint ? '#ddddff' : '#3182ce') : (isPrint ? '#ffdddd' : '#e53e3e');
-    
+    ctx.arc(p.px, p.py, nodeR, 0, Math.PI * 2);
+    // Red: +X hemisphere (S-pole inward, N-pole outward)
+    // Blue: -X hemisphere (N-pole inward, S-pole outward)
+    ctx.fillStyle = p.pol === 1 ? (isPrint ? '#cfe2ff' : '#3182ce') : (isPrint ? '#ffd6d6' : '#e53e3e');
     ctx.fill();
-    ctx.strokeStyle = isPrint ? '#000000' : '#ffffff';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isPrint ? '#222222' : '#ffffff';
+    ctx.lineWidth = Math.max(1, nodeR * 0.11);
     ctx.stroke();
 
     ctx.fillStyle = isPrint ? '#000000' : '#ffffff';
-    ctx.font = 'bold 11px IBM Plex Mono, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
     ctx.fillText((p.idx + 1).toString(), p.px, p.py);
+  });
+
+  // Legend at bottom
+  const legY = size - 18;
+  const legFont = Math.max(10, Math.round(size * 0.015));
+  ctx.font = `${legFont}px IBM Plex Mono, monospace`;
+  ctx.textBaseline = 'middle';
+  const items = [
+    { col: isPrint ? '#ffd6d6' : '#e53e3e', label: '+X hemi: S-inward / N-outward' },
+    { col: isPrint ? '#cfe2ff' : '#3182ce', label: '-X hemi: N-inward / S-outward' }
+  ];
+  const gap = Math.max(24, size * 0.05);
+  const widths = items.map(it => 18 + ctx.measureText(it.label).width);
+  let startX = (size - (widths[0] + gap + widths[1])) / 2;
+  items.forEach((it, idx) => {
+    ctx.beginPath();
+    ctx.arc(startX + 6, legY, 6, 0, Math.PI * 2);
+    ctx.fillStyle = it.col; ctx.fill();
+    ctx.strokeStyle = isPrint ? '#222222' : '#ffffff'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = mutedCol; ctx.textAlign = 'left';
+    ctx.fillText(it.label, startX + 16, legY);
+    startX += widths[idx] + gap;
   });
 }
 
 async function exportPDF() {
   if(exportRunning || optRunning || !validInputs(true)) return;
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showTooltip('<span style="color:var(--accent3)">jsPDF library unavailable (check internet / CDN access).</span>', 7000);
+    return;
+  }
   exportRunning=true;
   clearTimeout(_evalTimer);clearTimeout(mapTimer);++mapToken;
   const disabled=[];
   document.querySelectorAll('input, select, button').forEach(el=>{if(!el.disabled){el.disabled=true;disabled.push(el);}});
   const savedUI={background:scene.background,fog:scene.fog?.color.getHex(),grid:gridHelper.visible,axis:axisHelper.visible,
-    labels:document.getElementById('showLabels').checked,spherical:{...spherical},pan:{...panOffset},target:targetView,
-    plane:currentMapPlane,display:document.getElementById('map-container').style.display,
-    activeButton:document.querySelector('.view-btn.active')?.id};
+    labels:document.getElementById('showLabels').checked,spherical:{...spherical},pan:panTarget.clone(),target:targetView};
   targetView=null;
 
   document.body.style.cursor = 'wait';
   const exportBtn = document.querySelector('button[onclick="exportPDF()"]');
-  const originalBtnText = exportBtn ? exportBtn.textContent : 'PDF Export';
+  const originalBtnText = exportBtn ? exportBtn.textContent : 'PDF Report';
   if (exportBtn) { exportBtn.disabled = true; exportBtn.textContent = 'Generating...'; }
   await new Promise(r => setTimeout(r, 50));
 
@@ -2630,7 +2808,6 @@ async function exportPDF() {
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const imgW = pageWidth - 2*margin;
-    // Preserve aspect ratio while fitting both printable dimensions.
     const addPageImage = (data, format, width, height) => {
       const scale = Math.min(imgW / width, (pageHeight - 15 - margin) / height);
       const fittedWidth = width * scale, fittedHeight = height * scale;
@@ -2638,58 +2815,76 @@ async function exportPDF() {
     };
     let y = 10;
 
-    // Helper to sanitize unsupported Unicode for standard jsPDF fonts
+    // Sanitize Unicode (including narrow no-break spaces from toLocaleString) for standard WinAnsi PDF fonts
     const cleanStr = (str) => {
-      return str.replace(/·/g, '-')
-                .replace(/→/g, '->')
-                .replace(/−/g, '-')
-                .replace(/±/g, '+/-')
-                .replace(/D₂ₕ/g, 'D2h')
-                .replace(/m̂/g, 'm_hat');
+      return String(str)
+        .replace(/[\u00A0\u202F\u2009]/g, ' ')
+        .replace(/·/g, '-')
+        .replace(/→/g, '->')
+        .replace(/−/g, '-')
+        .replace(/±/g, '+/-')
+        .replace(/≤/g, '<=')
+        .replace(/≥/g, '>=')
+        .replace(/Ø/g, 'dia ')
+        .replace(/D₂ₕ/g, 'D2h')
+        .replace(/m̂/g, 'm_hat')
+        .replace(/[^\x20-\x7E]/g, '?');
+    };
+    const writeWrapped = (text, indent = 0, lineH = 5) => {
+      const maxW = pageWidth - 2 * margin - indent;
+      const lines = doc.splitTextToSize(cleanStr(text), maxW);
+      for (const ln of lines) {
+        if (y > pageHeight - 12) { doc.addPage(); y = 12; }
+        doc.text(ln, margin + indent, y);
+        y += lineH;
+      }
     };
 
     const now = new Date();
     const timestampFile = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const timestampText = now.toLocaleString();
 
-    // === Title ===
     doc.setFontSize(16);
     doc.setTextColor(0);
-    doc.text(cleanStr("Mandhala - Simulation Report"), margin, y); y += 8;
+    writeWrapped("Mandhala - Simulation Report", 0, 8);
 
-    // === Metadata block ===
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text(cleanStr(`Program: Mandhala Simulator v2.8 (${window.location.href})`), margin, y); y += 5;
-    doc.text(cleanStr(`Generated: ${timestampText}`), margin, y); y += 5;
+    writeWrapped(`Program: Mandhala Simulator v2.9 (${window.location.href})`);
+    writeWrapped(`Generated: ${timestampText}`);
     const latticeMode = currentLattice();
     let structDesc;
     if (latticeMode === 'fibonacci') {
-      structDesc = `Fibonacci sphere N=${document.getElementById('fibN').value}, |z| >= 0.9 caps and |x| < 1e-3 sites removed -> ${magnets.length} dipoles`;
+      structDesc = `Fibonacci sphere N=${savedFibN}, |z| >= 0.9 caps and |x| <= 1e-3 YZ-plane sites removed -> ${magnets.length} dipoles`;
     } else if (latticeMode === 'c60') {
       structDesc = `C60 Mandhala, |z| >= 0.8 hexagonal caps removed -> ${magnets.length} dipoles`;
     } else {
-      structDesc = `Lebedev-110, |z| >= 0.9 caps and |x| < 1e-3 sites removed -> ${magnets.length} dipoles`;
+      structDesc = `Lebedev-110 (ld0110), |z| >= 0.9 caps and |x| <= 1e-3 YZ-plane sites removed -> ${magnets.length} dipoles`;
     }
-    doc.text(cleanStr(`Structure: ${structDesc}`), margin, y); y += 5;
-    doc.text(cleanStr(`Moment rule: radial, +x hemisphere S-inward, -x hemisphere N-inward - Field: +X - Bore: +/-Z`), margin, y); y += 8;
+    writeWrapped(`Structure: ${structDesc}`);
+    writeWrapped(`Moment rule: radial, +x hemisphere S-inward, -x hemisphere N-inward - Field: +X - Bore: +/-Z`, 0, 7);
     doc.setTextColor(0);
 
-    doc.setFontSize(12); doc.text(cleanStr("1. Simulation Parameters"), margin, y); y += 6;
+    doc.setFontSize(12); writeWrapped("1. Simulation Parameters", 0, 6);
     doc.setFontSize(10);
     const p = getParams();
+    const { a: pocketR, aLip } = holderBoreRadii(p);
+    const symLocked = document.getElementById('symLock').checked && latticeMode !== 'fibonacci';
+    const dofDesc = symLocked
+      ? `${orbits.length} D2h symmetry orbits (locked)`
+      : `${magnets.length} independent dipoles (${latticeMode === 'fibonacci' ? 'aperiodic' : 'symmetry unlocked'})`;
     [
       `Inner radius: ${p.R} mm    Outer radius: ${p.R_outer} mm    Test radius: ${p.tr} mm`,
       `Cylinder diameter: ${p.diam} mm    Length: ${p.len} mm    Min gap: ${p.gap} mm`,
       `Remanence Br: ${p.Br} T`,
-      `Holder bore: dia ${(p.diam + 2*p.holeClr).toFixed(2)} mm (magnet dia + 2 x ${p.holeClr} mm clearance), radial through-bores`,
+      `Holder stepped bores: pocket dia ${(2*pocketR).toFixed(2)} mm (clearance ${p.holeClr} mm/side), inner lip dia ${(2*aLip).toFixed(2)} mm`,
       `Z access channel: ${p.zBore > 0 ? 'dia ' + (2*p.zBore).toFixed(2) + ' mm along Z (limit ' + maxZBoreRadius(p).toFixed(2) + ' mm radius)' : 'none'}`,
       `Optimization mode: ${p.activeTarget === 'homog' ? `homogeneity <= ${p.targetHomog.toFixed(0)} ppm (max |Bx|)` : `|Bx| >= ${p.targetField.toFixed(3)} T (min ppm)`}`,
-      `Symmetry orbits: ${orbits.length} (DOF for SA)`
-    ].forEach(t => { doc.text(cleanStr(`* ${t}`), margin + 5, y); y += 5; });
-    y += 4;
+      `Optimization DOF: ${dofDesc}`
+    ].forEach(t => writeWrapped(`* ${t}`, 4, 5));
+    y += 3;
 
-    doc.setFontSize(12); doc.text(cleanStr("2. Computed Field (center & 608 volume samples)"), margin, y); y += 6;
+    doc.setFontSize(12); writeWrapped(`2. Computed Field (center & ${VALIDATION_DIRS.length} volume samples)`, 0, 6);
     doc.setFontSize(10);
     const m = verifyConfiguration(p);
     const ppmTotal = m.ppmBx + 2 * m.ppmTrans;
@@ -2705,101 +2900,76 @@ async function exportPDF() {
     [
       `|B| at center: ${m.bCenter.b.toFixed(4)} T`,
       `Bx = ${m.bCenter.bx.toFixed(4)} T    By = ${m.bCenter.by.toExponential(2)} T    Bz = ${m.bCenter.bz.toExponential(2)} T`,
-      `Sampled Bx peak-to-peak (not a continuous bound): ${m.ppmBx.toFixed(1)} ppm`,
-      `Transverse leak (max): ${m.ppmTrans.toFixed(1)} ppm of |Bx|`,
+      `Sampled Bx peak-to-peak (relative to |Bx| center): ${m.ppmBx.toFixed(1)} ppm`,
+      `Transverse leak (max |Byz| / |Bx| center): ${m.ppmTrans.toFixed(1)} ppm`,
       `Combined homogeneity metric (ppmBx + 2*ppmTrans): ${ppmTotal.toFixed(1)} ppm`,
       constraintLine
-    ].forEach(t => { doc.text(cleanStr(`* ${t}`), margin + 5, y); y += 5; });
+    ].forEach(t => writeWrapped(`* ${t}`, 4, 5));
 
-    // 3D views
-    const origBg = scene.background;
-    const origFogColor = scene.fog ? scene.fog.color.getHex() : null;
+    // 3D views (scaled to full outer extent, centered at origin)
     scene.background = new THREE.Color(0xffffff);
-    if (scene.fog) scene.fog.color.setHex(0xffffff); // otherwise geometry fades to
-                                                    // dark against a white page
+    if (scene.fog) scene.fog.color.setHex(0xffffff);
     gridHelper.visible = false; axisHelper.visible = false;
-    const prevLabels = document.getElementById('showLabels').checked;
     document.getElementById('showLabels').checked = true;
     drawScene();
 
-    const origCam = { radius: spherical.radius, theta: spherical.theta, phi: spherical.phi };
-    spherical.radius = p.R * 5.5;
+    const fitR = defaultCameraRadius();
+    panTarget.set(0, 0, 0);
     const views = [
-      { name: 'Top (+Z)',   theta: 0,          phi: 0.01 },
+      { name: 'Top (+Z)',   theta: Math.PI,    phi: 1e-4 },
       { name: 'Front (+Y)', theta: 0,          phi: Math.PI/2 },
       { name: 'Side (+X)',  theta: Math.PI/2,  phi: Math.PI/2 }
     ];
     for (const v of views) {
       doc.addPage();
-      spherical.theta = v.theta; spherical.phi = v.phi;
-      placeCamera(v.theta, v.phi, spherical.radius, 0, 0);
+      placeCamera(v.theta, v.phi, fitR, panTarget);
       renderer.render(scene, camera);
-      const imgData = canvas.toDataURL("image/jpeg", 1.0);
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
       doc.setFontSize(14); doc.text(cleanStr(`3D View: ${v.name}`), margin, 10);
       addPageImage(imgData, 'JPEG', canvas.width, canvas.height);
     }
-    scene.background = origBg;
-    if (scene.fog && origFogColor !== null) scene.fog.color.setHex(origFogColor);
-    axisHelper.visible = true; 
-    spherical.theta = origCam.theta; spherical.phi = origCam.phi; spherical.radius = origCam.radius;
-    document.getElementById('showLabels').checked = prevLabels;
-    drawScene();
-    renderer.render(scene, camera);
 
-    // Maps and Profiles
-    const mapCanvas = document.getElementById('map-canvas');
-    const activePlane = currentMapPlane;
-    const mapDisplay = document.getElementById('map-container').style.display;
-    // The container must be laid out before the canvas can be sized from it.
-    document.getElementById('map-container').style.display = 'flex';
+    // Offscreen 2D Maps and Bore Profile (never touches live #map-canvas or UI state)
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = 720; offCanvas.height = 720;
     const plots = [
-      { name: 'Bore Profile (Z)', run: async () => drawBoreProfile(true) },
-      { name: 'XY Plane |B|',     run: () => drawMap2D('xy', true) },
-      { name: 'XZ Plane |B|',     run: () => drawMap2D('xz', true) },
-      { name: 'YZ Plane |B|',     run: () => drawMap2D('yz', true) }
+      { name: 'Bore Profile (Z)', run: async () => { offCanvas.width = 720; offCanvas.height = 720; drawBoreProfile(true, offCanvas); } },
+      { name: 'XY Plane |B|',     run: async () => { offCanvas.width = 720; await drawMap2D('xy', true, offCanvas); } },
+      { name: 'XZ Plane |B|',     run: async () => { offCanvas.width = 720; await drawMap2D('xz', true, offCanvas); } },
+      { name: 'YZ Plane |B|',     run: async () => { offCanvas.width = 720; await drawMap2D('yz', true, offCanvas); } }
     ];
     for (const pl of plots) {
       doc.addPage();
       doc.setFontSize(14); doc.text(cleanStr(pl.name), margin, 10);
       await pl.run();
-      const chartData = mapCanvas.toDataURL("image/png", 1.0);
-      addPageImage(chartData, 'PNG', mapCanvas.width, mapCanvas.height);
+      const chartData = offCanvas.toDataURL("image/png", 1.0);
+      addPageImage(chartData, 'PNG', offCanvas.width, offCanvas.height);
     }
-    if (activePlane === 'bore') drawBoreProfile(false);
-    else if (activePlane) await drawMap2D(activePlane, false);
-    document.getElementById('map-container').style.display = mapDisplay;
 
-    // Schlegel Diagram (North Only)
+    // Schlegel Diagram
     const schlegelCanvas = document.createElement('canvas');
     schlegelCanvas.width = 1000;
     schlegelCanvas.height = 1000;
-    const sCtx = schlegelCanvas.getContext('2d');
-
     doc.addPage();
     doc.setFontSize(14); doc.text(cleanStr("Schlegel Diagram - North Pole View (+Z)"), margin, 10);
-    drawSchlegelDiagram(sCtx, 1000, 'north', true);
+    drawSchlegelDiagram(schlegelCanvas.getContext('2d'), 1000, 'north', true);
     addPageImage(schlegelCanvas.toDataURL("image/png", 1.0), 'PNG', schlegelCanvas.width, schlegelCanvas.height);
 
     // Dipole table
     doc.addPage(); y = 10;
     doc.setFontSize(14); doc.text(cleanStr("Dipole Table"), margin, y); y += 8;
     doc.setFontSize(9);
-    doc.text(cleanStr("ID, N-Pole r (mm), S-Pole r (mm), Moment Dir (x,y,z), Orbit"), margin, y); y += 6;
-    
+    doc.text(cleanStr("ID, Seat r_in (mm), r_out (mm), Inward Pole, Moment Dir (x,y,z), Orbit"), margin, y); y += 6;
+
     const len = p.len;
     magnets.forEach((mag, i) => {
       if (y > pageHeight - 15) { doc.addPage(); y = 10; }
-      
       const rInner = p.R + mag.offset;
       const rOuter = rInner + len;
-      
-      // Determine N/S position based on moment dot product
       const mDotD = mag.mu.x * mag.dir.x + mag.mu.y * mag.dir.y + mag.mu.z * mag.dir.z;
-      const rN = mDotD > 0 ? rOuter : rInner;
-      const rS = mDotD > 0 ? rInner : rOuter;
-      
+      const inPole = mDotD > 0 ? 'S' : 'N';
       const muStr = `(${mag.mu.x.toFixed(3)}, ${mag.mu.y.toFixed(3)}, ${mag.mu.z.toFixed(3)})`;
-      doc.text(cleanStr(`#${i+1}: rN=${rN.toFixed(2)}, rS=${rS.toFixed(2)}  m_hat=${muStr}  orbit=${orbitOf[i] + 1}`), margin, y);
+      doc.text(cleanStr(`#${i+1}: r_in=${rInner.toFixed(2)}, r_out=${rOuter.toFixed(2)}, pole=${inPole}, m_hat=${muStr}, orbit=${orbitOf[i] + 1}`), margin, y);
       y += 5;
     });
 
@@ -2808,41 +2978,26 @@ async function exportPDF() {
     console.error("PDF generation failed:", err);
     showTooltip('PDF generation failed: '+err.message,8000);
   } finally {
-    scene.background=savedUI.background;
-    if(scene.fog && savedUI.fog!==undefined) scene.fog.color.setHex(savedUI.fog);
-    gridHelper.visible=savedUI.grid;axisHelper.visible=savedUI.axis;
-    document.getElementById('showLabels').checked=savedUI.labels;
-    spherical={...savedUI.spherical};panOffset={...savedUI.pan};targetView=savedUI.target;
-    currentMapPlane=savedUI.plane;
-    exportRunning=false;
-    disabled.forEach(el=>el.disabled=false);
+    scene.background = savedUI.background;
+    if (scene.fog && savedUI.fog !== undefined) scene.fog.color.setHex(savedUI.fog);
+    gridHelper.visible = savedUI.grid; axisHelper.visible = savedUI.axis;
+    document.getElementById('showLabels').checked = savedUI.labels;
+    spherical = { ...savedUI.spherical };
+    panTarget.copy(savedUI.pan);
+    targetView = savedUI.target;
     drawScene();
-    if(savedUI.plane==='bore') drawBoreProfile();
-    else if(savedUI.plane) await drawMap2D(savedUI.plane);
-    document.getElementById('map-container').style.display=savedUI.display;
-    document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.id === savedUI.activeButton));
-    document.body.style.cursor = 'default';
+    placeCamera(spherical.theta, spherical.phi, spherical.radius, panTarget);
+    renderer.render(scene, camera);
+    disabled.forEach(el => { el.disabled = false; });
     if (exportBtn) { exportBtn.disabled = false; exportBtn.textContent = originalBtnText; }
+    document.body.style.cursor = 'default';
+    exportRunning = false;
   }
 }
 
 
-// 
+// ═══════════════════════════════════════════════════════════════
 //  CSV EXPORT — for a machine shop / assembly jig
-//
-//  One row per cylinder with everything needed to build it:
-//   - id              1-based index
-//   - orbit           symmetry orbit id (magnets sharing the same offset)
-//   - theta_deg       polar angle from +Z axis, 0..180
-//   - phi_deg         azimuthal angle in XY plane, measured from +X, -180..180
-//   - dir_x/y/z       unit direction from origin to cylinder axis
-//   - r_inner_mm      radius of the inner face (closer to origin)
-//   - r_center_mm     radius of cylinder geometric center
-//   - r_outer_mm      radius of the outer face
-//   - pos_inner_{x,y,z}_mm   cartesian coords of the inner face center
-//   - pos_outer_{x,y,z}_mm   cartesian coords of the outer face center
-//   - inward_pole     'N' or 'S' — which pole of the cylinder faces the origin
-//   - moment_{x,y,z}  unit moment vector (cylinder axis direction, from S-pole to N-pole)
 // ═══════════════════════════════════════════════════════════════
 function downloadBlob(data, mime, filename) {
   const blob = new Blob([data], { type: mime });
@@ -2859,26 +3014,25 @@ function exportCSV() {
   if(exportRunning || optRunning || !validInputs(true)) return;
   const p = getParams();
   const len = p.len;
+  const { a: pocketR, aLip } = holderBoreRadii(p);
+  const hOutPocket = Math.sqrt(Math.max(0, p.R_outer * p.R_outer - pocketR * pocketR));
   const nowIso = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const modeLabel = currentLattice();
 
-  // Header rows with simulation context (prefixed with # so they're comment-safe;
-  // most spreadsheet apps will just show them in column A)
   const lines = [];
-  lines.push(`# Mandhala magnet placement · generated ${new Date().toISOString()}`);
-  lines.push(`# Lattice: ${modeLabel} · ${magnets.length} dipoles · ${orbits.length} symmetry orbits`);
+  lines.push(`# Mandhala magnet placement · v2.9 · generated ${new Date().toISOString()}`);
+  lines.push(`# Lattice: ${modeLabel} · ${magnets.length} dipoles · ${orbits.length} D2h orbits`);
   lines.push(`# Geometry: R=${p.R}mm, R_outer=${p.R_outer}mm, test_R=${p.tr}mm`);
   lines.push(`# Cylinder: diam=${p.diam}mm, length=${p.len}mm, gap=${p.gap}mm, Br=${p.Br}T`);
-  lines.push(`# Holder bore: diam=${(p.diam + 2*p.holeClr).toFixed(3)}mm (clearance ${p.holeClr}mm/side) · r_inner_mm is the radial distance from the sphere centre to the magnet inner-face centre (not insertion depth from the holder surface)`);
+  lines.push(`# Holder stepped bore: pocket_diam=${(2*pocketR).toFixed(3)}mm (clearance ${p.holeClr}mm/side), inner_lip_diam=${(2*aLip).toFixed(3)}mm, seat at r_inner_mm`);
   lines.push(`# Z access channel: ${p.zBore > 0 ? 'diam=' + (2*p.zBore).toFixed(3) + 'mm along Z' : 'none'}`);
-  lines.push(`# Units: all positions in millimetres, angles in degrees, directions unitless`);
+  lines.push(`# Units: positions/depths in millimetres, angles in degrees, directions unitless`);
   lines.push(`# Coordinate system: right-handed, +X is field direction, +Z is bore axis`);
 
-  // Column header
   const cols = [
     'id', 'orbit', 'theta_deg', 'phi_deg',
     'dir_x', 'dir_y', 'dir_z',
-    'r_inner_mm', 'r_center_mm', 'r_outer_mm',
+    'r_inner_mm', 'r_center_mm', 'r_outer_mm', 'pocket_depth_from_outer_rim_mm',
     'pos_inner_x_mm', 'pos_inner_y_mm', 'pos_inner_z_mm',
     'pos_outer_x_mm', 'pos_outer_y_mm', 'pos_outer_z_mm',
     'inward_pole',
@@ -2890,17 +3044,15 @@ function exportCSV() {
 
   magnets.forEach((mag, i) => {
     const d = mag.dir, m = mag.mu;
-    // Spherical angles (math convention: theta from +Z, phi from +X in XY plane)
     const theta = Math.acos(Math.max(-1, Math.min(1, d.z))) * 180 / Math.PI;
     const phi = Math.atan2(d.y, d.x) * 180 / Math.PI;
     const rInner = p.R + mag.offset;
     const rCenter = rInner + len / 2;
     const rOuter = rInner + len;
+    const pocketDepth = Math.max(0, hOutPocket - rInner);
     const pi_x = d.x * rInner, pi_y = d.y * rInner, pi_z = d.z * rInner;
     const po_x = d.x * rOuter, po_y = d.y * rOuter, po_z = d.z * rOuter;
 
-    // Inward pole: moment points from S to N. If moment points radially OUTWARD (m·d > 0),
-    // then the N pole is at the outer face and S faces inward. If inward (m·d < 0), N faces inward.
     const mDotD = m.x*d.x + m.y*d.y + m.z*d.z;
     const inwardPole = mDotD > 0 ? 'S' : 'N';
 
@@ -2910,7 +3062,7 @@ function exportCSV() {
       fmt(theta, 3),
       fmt(phi, 3),
       fmt(d.x, 5), fmt(d.y, 5), fmt(d.z, 5),
-      fmt(rInner, 3), fmt(rCenter, 3), fmt(rOuter, 3),
+      fmt(rInner, 3), fmt(rCenter, 3), fmt(rOuter, 3), fmt(pocketDepth, 3),
       fmt(pi_x, 3), fmt(pi_y, 3), fmt(pi_z, 3),
       fmt(po_x, 3), fmt(po_y, 3), fmt(po_z, 3),
       inwardPole,
@@ -2926,39 +3078,22 @@ function exportCSV() {
 // ═══════════════════════════════════════════════════════════════
 //  STEP EXPORT (AP214)
 //
-//  Two exports are available:
+//   1. exportSTEPHolder()  — Spherical shell from Inner R to Outer R with
+//      stepped radial pockets: each dipole sits in an outer cylindrical pocket
+//      (radius = diam/2 + clearance) that bottoms out on an annular planar
+//      seat at h_seat = R + offset_i, stepping down to a narrower inner lip
+//      aperture (radius = a_lip) so magnets seat at their exact SA offsets and
+//      cannot be pulled into the bore. Any hole circle crossing the spherical
+//      surface's parametric seam (u = 0 / 2π) is analytically split at the
+//      seam meridian so strict CAD kernels never encounter seam-straddling edges.
 //
-//   1. exportSTEPHolder()  — THE PART YOU MACHINE. A spherical shell running
-//      from Inner R to Outer R, pierced by one radial through-bore per dipole.
-//      Bore diameter = magnet diameter + 2 x hole clearance.
-//
-//   2. exportSTEPMagnets() — the magnets themselves, one solid cylinder each,
-//      positioned at their optimized radii. Useful as a mating check / BOM.
-//
-//  Why the holder is representable exactly: every bore axis passes through the
-//  sphere centre, so each bore/sphere intersection is a PLANE CIRCLE of radius
-//  a sitting at axial distance sqrt(R^2 - a^2) from the centre — not a general
-//  space curve. That makes an analytic B-rep possible:
-//
-//      outer sphere face   (1 SPHERICAL_SURFACE, N circular inner bounds)
-//      inner sphere face   (1 SPHERICAL_SURFACE, N circular inner bounds)
-//      N bore walls        (CYLINDRICAL_SURFACE, bounded by those 2 circles)
-//
-//  The sphere faces use natural bounds (a closed surface carrying only inner
-//  wires). The seam meridian is rotated into the widest hole-free azimuth gap
-//  so that no bore wire straddles u = 0, which is what upsets strict readers.
+//   2. exportSTEPMagnets() — Solid cylindrical magnets at their optimized radii.
 // ═══════════════════════════════════════════════════════════════
-
-// Shared numeric formatter. ISO-10303-21 real literals must contain a '.' and
-// use an UPPERCASE 'E' exponent; the previous version emitted JavaScript's
-// lowercase 'e' (e.g. "6.123233996e-17") for the tiny components that fall out
-// of the Gram-Schmidt frame, which strict importers reject. Fixed notation with
-// a nanometre-level snap-to-zero avoids exponents entirely.
 function stepNum(x) {
   if (!isFinite(x)) x = 0;
-  if (Math.abs(x) < 1e-12) return '0.';
+  if (Math.abs(x) < 1e-13) return '0.';
   if (Number.isInteger(x)) return x.toFixed(1);
-  let s = x.toFixed(9).replace(/0+$/, '');
+  let s = x.toFixed(10).replace(/0+$/, '');
   if (s.endsWith('.')) s += '0';
   return s;
 }
@@ -2967,7 +3102,7 @@ function stepHeader(desc, filename) {
   return `ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('${desc}'),'2;1');
-FILE_NAME('${filename}','${new Date().toISOString()}',('Mandhala Simulator'),('Univ Paris-Saclay'),'','','');
+FILE_NAME('${filename}','${new Date().toISOString()}',('Mandhala Simulator v2.9'),('Univ Paris-Saclay'),'','','');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
 ENDSEC;
 DATA;
@@ -2979,12 +3114,11 @@ DATA;
 #6 = (LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.));
 #7 = (NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.));
 #8 = (NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT());
-#9 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.0E-7),#6,'distance_accuracy_value','confusion accuracy');
+#9 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.0E-5),#6,'distance_accuracy_value','confusion accuracy');
 #10 = (GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#9))GLOBAL_UNIT_ASSIGNED_CONTEXT((#6,#7,#8))REPRESENTATION_CONTEXT('Context','3D'));
 `;
 }
 
-// Small entity-emitter so the body below reads like geometry, not string glue.
 function stepWriter(startIdx = 100) {
   let idx = startIdx;
   const lines = [];
@@ -2999,7 +3133,6 @@ function stepWriter(startIdx = 100) {
   };
 }
 
-// Unit vector perpendicular to u.
 function perpTo(u) {
   let rx = 1, ry = 0, rz = 0;
   if (Math.abs(u[0]) > 0.9) { rx = 0; ry = 1; rz = 0; }
@@ -3009,21 +3142,18 @@ function perpTo(u) {
   return [ex/n, ey/n, ez/n];
 }
 
-// Pick the azimuth for the spherical surface's seam (u = 0 half-plane) that is
-// furthest from every bore, so no hole boundary crosses the parametric seam.
-function pickSeamAzimuth(holes, R) {
+function pickSeamAzimuth(holes, R_in, R_out) {
   const centres = [], halves = [];
   for (const h of holes) {
-    const [x, y, z] = h.dir;
+    const [x, y] = h.dir;
     const sinTheta = Math.hypot(x, y);
-    const rho = Math.asin(Math.min(0.999, h.radius / R));   // angular radius
-    // A polar bore's boundary is a constant-latitude circle that wraps the
-    // whole u range, so it crosses the seam no matter where the seam is put.
-    // It cannot be avoided and must not veto the search for the radial bores.
     if (sinTheta < 1e-6) continue;
+    const rAngIn = Math.asin(Math.min(0.999, (h.lipRadius || h.radius) / R_in));
+    const rAngOut = Math.asin(Math.min(0.999, h.radius / R_out));
+    const rho = Math.max(rAngIn, rAngOut);
     const s = Math.min(1, Math.sin(rho) / sinTheta);
     centres.push(Math.atan2(y, x));
-    halves.push(Math.asin(s) + 0.03);                       // + safety margin
+    halves.push(Math.asin(s) + 0.02);
   }
   const angDist = (a, b) => {
     let d = Math.abs(a - b) % (2*Math.PI);
@@ -3043,12 +3173,76 @@ function pickSeamAzimuth(holes, R) {
   return best;
 }
 
-// holes: [{ dir:[ux,uy,uz] unit, radius:a, label:string }]
+// Build a circular boundary wire on a sphere of radius Rs with seam azimuth phi0.
+// - Polar circles place their single vertex directly on the seam (u = 0 / 2π).
+// - Radial circles that intersect the seam half-plane are split into two circular
+//   arcs at the exact seam intersection points so no edge ever crosses u = 0 / 2π.
+function emitSphereCircleLoops(w, u, h, r, Rs, dAx, phi0) {
+  const { raw, pt, dir, ax2 } = w;
+  const s0 = [Math.cos(phi0), Math.sin(phi0), 0];
+  const ns = [-Math.sin(phi0), Math.cos(phi0), 0];
+  const sinTheta = Math.hypot(u[0], u[1]);
+  const centerPt = pt(u[0]*h, u[1]*h, u[2]*h);
+
+  const makeSingle = (refVec) => {
+    const dRef = dir(refVec[0], refVec[1], refVec[2]);
+    const circ = raw(`CIRCLE('',#${ax2(centerPt, dAx, dRef)},${stepNum(r)})`);
+    const v = raw(`VERTEX_POINT('',#${pt(u[0]*h + r*refVec[0], u[1]*h + r*refVec[1], u[2]*h + r*refVec[2])})`);
+    const ec = raw(`EDGE_CURVE('',#${v},#${v},#${circ},.T.)`);
+    return {
+      fwdLoop: () => raw(`EDGE_LOOP('',(#${raw(`ORIENTED_EDGE('',*,*,#${ec},.T.)`)}))`),
+      revLoop: () => raw(`EDGE_LOOP('',(#${raw(`ORIENTED_EDGE('',*,*,#${ec},.F.)`)}))`)
+    };
+  };
+
+  if (sinTheta < 1e-7) return makeSingle(s0);
+
+  // Intersection line of plane (p · ns = 0) and circle plane (p · u = h)
+  const tx = ns[1]*u[2] - ns[2]*u[1];
+  const ty = ns[2]*u[0] - ns[0]*u[2];
+  const tz = ns[0]*u[1] - ns[1]*u[0];
+  const tn = Math.hypot(tx, ty, tz);
+  if (tn > 1e-10) {
+    const tHat = [tx/tn, ty/tn, tz/tn];
+    const wx = tHat[1]*ns[2] - tHat[2]*ns[1];
+    const wy = tHat[2]*ns[0] - tHat[0]*ns[2];
+    const wz = tHat[0]*ns[1] - tHat[1]*ns[0];
+    const wDotU = wx*u[0] + wy*u[1] + wz*u[2];
+    if (Math.abs(wDotU) > 1e-10) {
+      const alpha = h / wDotU;
+      if (Math.abs(alpha) < Rs - 1e-7) {
+        const tau = Math.sqrt(Math.max(0, Rs*Rs - alpha*alpha));
+        const p1 = [alpha*wx - tau*tHat[0], alpha*wy - tau*tHat[1], alpha*wz - tau*tHat[2]];
+        const p2 = [alpha*wx + tau*tHat[0], alpha*wy + tau*tHat[1], alpha*wz + tau*tHat[2]];
+        const s1 = p1[0]*s0[0] + p1[1]*s0[1];
+        const s2 = p2[0]*s0[0] + p2[1]*s0[1];
+        if (s1 > 1e-7 && s2 > 1e-7) {
+          const ref1Raw = [p1[0] - u[0]*h, p1[1] - u[1]*h, p1[2] - u[2]*h];
+          const rn = Math.hypot(ref1Raw[0], ref1Raw[1], ref1Raw[2]);
+          const ref1 = [ref1Raw[0]/rn, ref1Raw[1]/rn, ref1Raw[2]/rn];
+          const dRef1 = dir(ref1[0], ref1[1], ref1[2]);
+          const circ = raw(`CIRCLE('',#${ax2(centerPt, dAx, dRef1)},${stepNum(r)})`);
+          const v1 = raw(`VERTEX_POINT('',#${pt(p1[0], p1[1], p1[2])})`);
+          const v2 = raw(`VERTEX_POINT('',#${pt(p2[0], p2[1], p2[2])})`);
+          const ec1 = raw(`EDGE_CURVE('',#${v1},#${v2},#${circ},.T.)`);
+          const ec2 = raw(`EDGE_CURVE('',#${v2},#${v1},#${circ},.T.)`);
+          return {
+            fwdLoop: () => raw(`EDGE_LOOP('',(#${raw(`ORIENTED_EDGE('',*,*,#${ec1},.T.)`)},#${raw(`ORIENTED_EDGE('',*,*,#${ec2},.T.)`)}))`),
+            revLoop: () => raw(`EDGE_LOOP('',(#${raw(`ORIENTED_EDGE('',*,*,#${ec2},.F.)`)},#${raw(`ORIENTED_EDGE('',*,*,#${ec1},.F.)`)}))`)
+          };
+        }
+      }
+    }
+  }
+  return makeSingle(perpTo(u));
+}
+
+// holes: [{ dir:[ux,uy,uz], radius:a, lipRadius?:aLip, seatR?:number, label:string }]
 function buildHolderStepFile(R_in, R_out, holes) {
   const w = stepWriter(100);
   const { raw, pt, dir, ax2 } = w;
 
-  const phi0 = pickSeamAzimuth(holes, R_in);
+  const phi0 = pickSeamAzimuth(holes, R_in, R_out);
   const origin  = pt(0, 0, 0);
   const zAxis   = dir(0, 0, 1);
   const seamRef = dir(Math.cos(phi0), Math.sin(phi0), 0);
@@ -3061,42 +3255,66 @@ function buildHolderStepFile(R_in, R_out, holes) {
 
   holes.forEach((h, k) => {
     const u = h.dir, a = h.radius;
+    const dAx = dir(u[0], u[1], u[2]);
     const ref = perpTo(u);
-    const hIn  = Math.sqrt(Math.max(0, R_in*R_in  - a*a));   // circle plane offsets
-    const hOut = Math.sqrt(Math.max(0, R_out*R_out - a*a));
-
-    const dAx  = dir(u[0], u[1], u[2]);
     const dRef = dir(ref[0], ref[1], ref[2]);
+    const hOut = Math.sqrt(Math.max(0, R_out*R_out - a*a));
+    const outWire = emitSphereCircleLoops(w, u, hOut, a, R_out, dAx, phi0);
+    outerBounds.push(raw(`FACE_BOUND('',#${outWire.revLoop()},.T.)`));
 
-    // Bore axis passes through the origin, so the cylinder can be placed there.
-    const cylPlace = ax2(origin, dAx, dRef, 'bore_' + (k + 1));
-    const cylSurf  = raw(`CYLINDRICAL_SURFACE('',#${cylPlace},${stepNum(a)})`);
+    const stepped = Number.isFinite(h.lipRadius) && h.lipRadius > 0 && h.lipRadius < a - 1e-4 && Number.isFinite(h.seatR);
+    if (!stepped) {
+      // Straight through-bore (used for polar Z access channels)
+      const hIn = Math.sqrt(Math.max(0, R_in*R_in - a*a));
+      const inWire = emitSphereCircleLoops(w, u, hIn, a, R_in, dAx, phi0);
+      innerBounds.push(raw(`FACE_BOUND('',#${inWire.fwdLoop()},.T.)`));
 
-    const cIn  = raw(`CIRCLE('',#${ax2(pt(u[0]*hIn,  u[1]*hIn,  u[2]*hIn ), dAx, dRef)},${stepNum(a)})`);
-    const cOut = raw(`CIRCLE('',#${ax2(pt(u[0]*hOut, u[1]*hOut, u[2]*hOut), dAx, dRef)},${stepNum(a)})`);
+      const cylPlace = ax2(origin, dAx, dRef, h.label || ('bore_' + (k + 1)));
+      const cylSurf = raw(`CYLINDRICAL_SURFACE('',#${cylPlace},${stepNum(a)})`);
+      const bnd1 = raw(`FACE_OUTER_BOUND('',#${inWire.revLoop()},.T.)`);
+      const bnd2 = raw(`FACE_BOUND('',#${outWire.fwdLoop()},.T.)`);
+      boreFaces.push(raw(`ADVANCED_FACE('${h.label || ('bore_' + (k + 1))}',(#${bnd1},#${bnd2}),#${cylSurf},.F.)`));
+    } else {
+      // Stepped magnet pocket: inner lip bore (aLip) + annular seat plane at hSeat + outer pocket (a)
+      const aLip = h.lipRadius;
+      const hIn = Math.sqrt(Math.max(0, R_in*R_in - aLip*aLip));
+      const hSeat = Math.max(R_in, Math.min(hOut - 0.05, h.seatR));
+      const inWire = emitSphereCircleLoops(w, u, hIn, aLip, R_in, dAx, phi0);
+      innerBounds.push(raw(`FACE_BOUND('',#${inWire.fwdLoop()},.T.)`));
 
-    const vIn  = raw(`VERTEX_POINT('',#${pt(u[0]*hIn  + a*ref[0], u[1]*hIn  + a*ref[1], u[2]*hIn  + a*ref[2])})`);
-    const vOut = raw(`VERTEX_POINT('',#${pt(u[0]*hOut + a*ref[0], u[1]*hOut + a*ref[1], u[2]*hOut + a*ref[2])})`);
+      const seatPt = pt(u[0]*hSeat, u[1]*hSeat, u[2]*hSeat);
+      const seatPlace = ax2(seatPt, dAx, dRef, 'seat_' + (k + 1));
+      const cSeatLip = raw(`CIRCLE('',#${seatPlace},${stepNum(aLip)})`);
+      const cSeatPocket = raw(`CIRCLE('',#${seatPlace},${stepNum(a)})`);
+      const vSeatLip = raw(`VERTEX_POINT('',#${pt(u[0]*hSeat + aLip*ref[0], u[1]*hSeat + aLip*ref[1], u[2]*hSeat + aLip*ref[2])})`);
+      const vSeatPocket = raw(`VERTEX_POINT('',#${pt(u[0]*hSeat + a*ref[0], u[1]*hSeat + a*ref[1], u[2]*hSeat + a*ref[2])})`);
+      const ecSeatLip = raw(`EDGE_CURVE('',#${vSeatLip},#${vSeatLip},#${cSeatLip},.T.)`);
+      const ecSeatPocket = raw(`EDGE_CURVE('',#${vSeatPocket},#${vSeatPocket},#${cSeatPocket},.T.)`);
+      const singleLoop = (edge, sense) =>
+        raw(`EDGE_LOOP('',(#${raw(`ORIENTED_EDGE('',*,*,#${edge},${sense})`)}))`);
 
-    // One closed edge per circle, shared by the sphere face and the bore wall
-    // with opposite orientations — that is what makes the shell manifold.
-    const ecIn  = raw(`EDGE_CURVE('',#${vIn},#${vIn},#${cIn},.T.)`);
-    const ecOut = raw(`EDGE_CURVE('',#${vOut},#${vOut},#${cOut},.T.)`);
+      const axisPlace = ax2(origin, dAx, dRef, h.label || ('bore_' + (k + 1)));
+      const cylLipSurf = raw(`CYLINDRICAL_SURFACE('',#${axisPlace},${stepNum(aLip)})`);
+      const cylPocketSurf = raw(`CYLINDRICAL_SURFACE('',#${axisPlace},${stepNum(a)})`);
+      const seatPlaneSurf = raw(`PLANE('',#${seatPlace})`);
 
-    const loop = (edge, sense) =>
-      raw(`EDGE_LOOP('',(#${raw(`ORIENTED_EDGE('',*,*,#${edge},${sense})`)}))`);
+      // 1) Inner lip cylinder: hIn -> hSeat
+      const lipB1 = raw(`FACE_OUTER_BOUND('',#${inWire.revLoop()},.T.)`);
+      const lipB2 = raw(`FACE_BOUND('',#${singleLoop(ecSeatLip, '.T.')},.T.)`);
+      boreFaces.push(raw(`ADVANCED_FACE('${(h.label || ('bore_' + (k + 1))) + '_lip'}',(#${lipB1},#${lipB2}),#${cylLipSurf},.F.)`));
 
-    innerBounds.push(raw(`FACE_BOUND('',#${loop(ecIn,  '.T.')},.T.)`));
-    outerBounds.push(raw(`FACE_BOUND('',#${loop(ecOut, '.F.')},.T.)`));
+      // 2) Annular planar seat at hSeat (normal +u points into empty pocket)
+      const seatOuter = raw(`FACE_OUTER_BOUND('',#${singleLoop(ecSeatPocket, '.T.')},.T.)`);
+      const seatInner = raw(`FACE_BOUND('',#${singleLoop(ecSeatLip, '.F.')},.T.)`);
+      boreFaces.push(raw(`ADVANCED_FACE('${(h.label || ('bore_' + (k + 1))) + '_seat'}',(#${seatOuter},#${seatInner}),#${seatPlaneSurf},.T.)`));
 
-    const bnd1 = raw(`FACE_OUTER_BOUND('',#${loop(ecIn,  '.F.')},.T.)`);
-    const bnd2 = raw(`FACE_BOUND('',#${loop(ecOut, '.T.')},.T.)`);
-    // .F.: material lies OUTSIDE the bore, so the face normal points inward.
-    boreFaces.push(raw(`ADVANCED_FACE('${h.label || ('bore_' + (k + 1))}',(#${bnd1},#${bnd2}),#${cylSurf},.F.)`));
+      // 3) Outer magnet pocket cylinder: hSeat -> hOut
+      const pockB1 = raw(`FACE_OUTER_BOUND('',#${singleLoop(ecSeatPocket, '.F.')},.T.)`);
+      const pockB2 = raw(`FACE_BOUND('',#${outWire.fwdLoop()},.T.)`);
+      boreFaces.push(raw(`ADVANCED_FACE('${(h.label || ('bore_' + (k + 1))) + '_pocket'}',(#${pockB1},#${pockB2}),#${cylPocketSurf},.F.)`));
+    }
   });
 
-  // .T. on the outer sphere (normal outward, away from material),
-  // .F. on the inner sphere (normal must point into the cavity).
   const faceOut = raw(`ADVANCED_FACE('outer_sphere',(${outerBounds.map(i => '#' + i).join(',')}),#${surfOut},.T.)`);
   const faceIn  = raw(`ADVANCED_FACE('inner_sphere',(${innerBounds.map(i => '#' + i).join(',')}),#${surfIn},.F.)`);
 
@@ -3104,14 +3322,12 @@ function buildHolderStepFile(R_in, R_out, holes) {
   const brep  = raw(`MANIFOLD_SOLID_BREP('holder',#${shell})`);
 
   const bodyEnd = w.lines.length;
-  const tail = stepProductTailFrom(w, bodyEnd, [brep], 'MANDHALA_HOLDER', 'Spherical holder, radially bored');
-  return stepHeader('Mandhala holder shell with radial bores', 'holder.step')
+  const tail = stepProductTailFrom(w, bodyEnd, [brep], 'MANDHALA_HOLDER', 'Spherical holder with stepped radial magnet seats');
+  return stepHeader('Mandhala holder shell with stepped radial bores', 'holder.step')
        + w.lines.slice(0, bodyEnd).join('\n') + '\n' + tail
        + 'ENDSEC;\nEND-ISO-10303-21;\n';
 }
 
-// One closed cylindrical solid per magnet (the original export, kept as a
-// mating/BOM check). Fixed: uppercase exponent-free real literals.
 function buildMagnetsStepFile(cylinders) {
   const w = stepWriter(100);
   const { raw, pt, dir, ax2 } = w;
@@ -3183,46 +3399,25 @@ function stepProductTailFrom(w, mark, brepIds, prodName, prodDesc) {
 
 // ── Export entry points ────────────────────────────────────────────────────
 function exportSTEPHolder() {
-  if(exportRunning || optRunning || !validInputs(true)) return;
+  if(exportRunning || optRunning) return;
   const p = getParams();
-  const a = p.diam / 2 + p.holeClr;          // bore radius
-
-  if (!(p.R_outer > p.R)) {
-    showTooltip('<span style="color:var(--accent3)">STEP holder: Outer R must exceed Inner R.</span>', 6000);
+  const errs = validationErrors(p, true);
+  if (errs.length) {
+    validInputs(true);
+    showTooltip(`<b style="color:var(--accent3)">STEP holder blocked</b><br>${errs.join('<br>')}`, 8000);
     return;
   }
-  if (a >= p.R * 0.999) {
-    showTooltip('<span style="color:var(--accent3)">STEP holder: bore radius is larger than the inner sphere — reduce the magnet diameter or clearance.</span>', 8000);
-    return;
-  }
-
-  // Bores must not merge into each other on the inner sphere, where they are
-  // widest relative to the spacing.
-  let worst = Infinity;
-  for (let i = 0; i < magnets.length; i++) {
-    for (const nb of neighbours[i]) {
-      const chord = 2 * p.R * nb.sinHalfA;
-      if (chord < worst) worst = chord;
-    }
-  }
-  if (isFinite(worst) && worst < 2 * a) {
-    showTooltip(`<span style="color:var(--accent3)">STEP holder: adjacent bores intersect (spacing ${worst.toFixed(2)} mm &lt; bore Ø ${(2*a).toFixed(2)} mm). Increase Inner R, or reduce diameter / clearance.</span>`, 9000);
-    return;
-  }
+  const { a, aLip } = holderBoreRadii(p);
 
   const holes = magnets.map((mag, i) => ({
     dir: [mag.dir.x, mag.dir.y, mag.dir.z],
     radius: a,
+    lipRadius: aLip,
+    seatR: p.R + mag.offset,
     label: 'bore_' + (i + 1)
   }));
 
-  // The Z access channel is just two more centre-crossing bores, one per pole.
   if (p.zBore > 0) {
-    const lim = maxZBoreRadius(p);
-    if (p.zBore > lim + 1e-6) {
-      showTooltip(`<span style="color:var(--accent3)">STEP holder: Z channel R = ${p.zBore.toFixed(2)} mm exceeds the ${lim.toFixed(2)} mm limit and would break into the magnet bores. Reduce it, or raise Inner R.</span>`, 9000);
-      return;
-    }
     holes.push({ dir: [0, 0,  1], radius: p.zBore, label: 'z_access_top' });
     holes.push({ dir: [0, 0, -1], radius: p.zBore, label: 'z_access_bottom' });
   }
@@ -3232,14 +3427,20 @@ function exportSTEPHolder() {
   downloadBlob(step, 'application/step', `Mandhala_holder_${currentLattice()}_${nowIso}.step`);
   showTooltip(
     `<b style="color:var(--accent)">STEP holder exported</b><br>` +
-    `shell R ${p.R.toFixed(1)} → ${p.R_outer.toFixed(1)} mm · ${magnets.length} radial bores Ø${(2*a).toFixed(2)} mm` +
-    (p.zBore > 0 ? ` · Z access channel Ø${(2*p.zBore).toFixed(2)} mm` : '') + `<br>` +
-    `magnet inner-face radii (measured from the sphere centre) are in the CSV export`, 9000);
+    `shell R ${p.R.toFixed(1)} → ${p.R_outer.toFixed(1)} mm · ${magnets.length} stepped pockets Ø${(2*a).toFixed(2)} mm (inner lip Ø${(2*aLip).toFixed(2)} mm)` +
+    (p.zBore > 0 ? ` · Z bore Ø${(2*p.zBore).toFixed(2)} mm` : '') + `<br>` +
+    `each pocket seats at its exact SA-optimized radius R + offset`, 9000);
 }
 
 function exportSTEPMagnets() {
-  if(exportRunning || optRunning || !validInputs(true)) return;
+  if(exportRunning || optRunning) return;
   const p = getParams();
+  const errs = validationErrors(p, true);
+  if (errs.length) {
+    validInputs(true);
+    showTooltip(`<b style="color:var(--accent3)">STEP magnets blocked</b><br>${errs.join('<br>')}`, 8000);
+    return;
+  }
   const cylinders = magnets.map((mag) => {
     const rInner = p.R + mag.offset;
     const c = rInner + p.len / 2;
@@ -3274,42 +3475,51 @@ function buildDefaultTooltip() {
   const N = magnets.length;
   let label, symNote;
   if (mode === 'fibonacci') {
-    label = `${N} dipoles on Fibonacci sphere (Z-poles cut, bore ‖ Z)`;
+    label = `${N} dipoles on Fibonacci sphere (Z-poles & YZ cut, bore ‖ Z)`;
     symNote = 'No exact symmetry · SA drives By, Bz toward 0';
   } else if (mode === 'c60') {
     label = `${N} dipoles on C60 Mandhala (2 hexagonal caps removed, bore ‖ Z)`;
     symNote = 'D₂ₕ symmetry · By = Bz = 0 by construction';
   } else {
-    label = `${N} dipoles on Lebedev-110 (poles removed, bore ‖ Z)`;
+    label = `${N} dipoles on Lebedev-110 (Z-poles & YZ cut, bore ‖ Z)`;
     symNote = 'D₂ₕ symmetry · By = Bz = 0 by construction';
   }
   return `<b style="color:var(--accent)">MANDHALA</b> · ${label}<br>Each dipole points radially · +x hemisphere S-in, −x hemisphere N-in · ${symNote}<br>Rotate: drag · Zoom: scroll · Pan: right-drag`;
 }
 
-// The scene is Z-up, so camera.up = (0,0,1) everywhere — except looking
-// straight down the Z axis (top view, phi -> 0), where up becomes parallel to
-// the view direction and lookAt() degenerates. Swap to Y-up near the poles.
-function placeCamera(theta, phi, radius, panX = 0, panY = 0) {
-  camera.position.x = radius*Math.sin(phi)*Math.sin(theta) + panX;
-  camera.position.y = radius*Math.sin(phi)*Math.cos(theta) + panY;
-  camera.position.z = radius*Math.cos(phi);
-  const nearPole = phi < 0.12 || phi > Math.PI - 0.12;
-  if (nearPole) camera.up.set(0, 1, 0);
-  else          camera.up.set(0, 0, 1);
-  camera.lookAt(panX, panY, 0);
+// Singularity-free spherical camera placement: using -phi_hat = (-cosφ sinθ, -cosφ cosθ, sinφ)
+// as the camera up-vector keeps |up| = 1 and up · viewDir = 0 everywhere on [0, π],
+// eliminating the pole-flip jump while keeping +Z up at the equator and +X right/+Y up at Top (+Z).
+function placeCamera(theta, phi, radius, target = panTarget) {
+  const sinP = Math.sin(phi), cosP = Math.cos(phi);
+  const sinT = Math.sin(theta), cosT = Math.cos(theta);
+  camera.position.set(
+    target.x + radius * sinP * sinT,
+    target.y + radius * sinP * cosT,
+    target.z + radius * cosP
+  );
+  camera.up.set(-cosP * sinT, -cosP * cosT, sinP);
+  camera.lookAt(target);
+  camera.updateMatrixWorld();
 }
 
-let prevTime = 0;
+let prevTime = performance.now();
 function animate(time) {
   requestAnimationFrame(animate);
-  const dt = (time - prevTime) * 0.001; prevTime = time;
+  const rawDt = (time - prevTime) * 0.001;
+  prevTime = time;
+  const dt = Math.min(0.1, Math.max(0, rawDt));
 
   if (targetView) {
-    spherical.theta  += (targetView.theta  - spherical.theta)  * 0.09;
-    spherical.phi    += (targetView.phi    - spherical.phi)    * 0.09;
-    spherical.radius += (targetView.radius - spherical.radius) * 0.09;
-    if (Math.abs(spherical.theta - targetView.theta) < 1e-4 &&
-        Math.abs(spherical.phi   - targetView.phi)   < 1e-4 &&
+    const alpha = 1 - Math.exp(-7.5 * dt);
+    // Shortest angular path on theta
+    let dTheta = targetView.theta - spherical.theta;
+    dTheta = ((dTheta + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    spherical.theta  += dTheta * alpha;
+    spherical.phi    += (targetView.phi    - spherical.phi)    * alpha;
+    spherical.radius += (targetView.radius - spherical.radius) * alpha;
+    if (Math.abs(dTheta) < 1e-4 &&
+        Math.abs(spherical.phi    - targetView.phi)    < 1e-4 &&
         Math.abs(spherical.radius - targetView.radius) < 1e-3) {
       spherical.theta = targetView.theta;
       spherical.phi = targetView.phi;
@@ -3318,14 +3528,17 @@ function animate(time) {
     }
   }
 
-  placeCamera(spherical.theta, spherical.phi, spherical.radius, panOffset.x, panOffset.y);
+  if (currentViewMode === '3d' && !currentMapPlane && !isMouseDown && !targetView && !optRunning && !exportRunning) {
+    spherical.theta += 0.018 * dt;
+  }
 
-  if (currentViewMode === '3d' && !currentMapPlane && !isMouseDown && !targetView && !optRunning && !exportRunning) spherical.theta += 0.0003;
+  placeCamera(spherical.theta, spherical.phi, spherical.radius, panTarget);
   renderer.render(scene, camera);
 }
 
 function resize() {
-  const W = canvas.parentElement.clientWidth, H = canvas.parentElement.clientHeight;
+  const W = Math.max(1, canvas.parentElement.clientWidth);
+  const H = Math.max(1, canvas.parentElement.clientHeight);
   renderer.setSize(W, H);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
@@ -3334,33 +3547,34 @@ window.addEventListener('resize', () => {
   resize();
   if(exportRunning) return;
   if (currentMapPlane === 'bore') drawBoreProfile();
+  else if (currentMapPlane === 'schlegel') showSchlegelView();
   else if (currentMapPlane) drawMap2D(currentMapPlane);
 });
 
 let mapTimer = null;
-document.querySelectorAll('input, select').forEach(el => {
-  el.addEventListener('input', () => {
-    // Target inputs route through onTargetEdit which calls evaluateField itself.
-    if (el.id === 'targetHomog' || el.id === 'targetField') return;
+function refreshActivePlotDebounced(delay = 260) {
+  if (!currentMapPlane) return;
+  clearTimeout(mapTimer);
+  mapTimer = setTimeout(() => {
     if (optRunning || exportRunning) return;
-    evaluateFieldDebounced();
-    if (currentMapPlane) {
-      clearTimeout(mapTimer);
-      mapTimer = setTimeout(() => {
-        if (currentMapPlane === 'bore') drawBoreProfile();
-        else drawMap2D(currentMapPlane);
-      }, 300);
-    }
-  });
+    if (currentMapPlane === 'bore') drawBoreProfile();
+    else if (currentMapPlane === 'schlegel') showSchlegelView();
+    else if (currentMapPlane) drawMap2D(currentMapPlane);
+  }, delay);
+}
+
+// Refresh active 2D map when remanence Br changes (other inputs route through their own handlers)
+document.getElementById('magBr')?.addEventListener('input', () => {
+  if (optRunning || exportRunning) return;
+  refreshActivePlotDebounced();
 });
 
 // INIT
 resize();
-onLatticeChange();   // first build: create the lattice from scratch
+onLatticeChange();
 updateTargetReadout();
-// Initial camera distance scales with inner radius
-spherical.radius = parseFloat(document.getElementById('baseRadius').value) * 5.5;
-animate(0);
+spherical.radius = defaultCameraRadius();
+animate(performance.now());
 </script>
 </body>
 </html>

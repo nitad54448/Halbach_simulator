@@ -81,37 +81,38 @@ Compared to a commercial Halbach cylinder (typically €1k–10k, with a hard co
 ## A. Features
 
 ### Physics-Based Simulation
-Same full 3D magnetic field engine as the Halbach simulator: finite cylinder magnets modeled as stacked surface-current rings, each ring solved analytically via complete elliptic integrals.
+Uses an exact 3D Biot–Savart surface-current engine: each finite cylindrical magnet of remanence $B_r$ is modeled by its continuous azimuthal surface current sheet $K = B_r / \mu_0$, integrated along the cylinder axis via **adaptive 8-point Gauss–Legendre quadrature** with geometrically graded panels near the current sheet, complete elliptic integrals $K(m), E(m)$ (AGM), and a 6th-order near-axis power series to avoid catastrophic cancellation.
 
-The UI reports $|B|$, $B_x$, $B_y$, $B_z$ at the center, and two dimensionless homogeneity metrics over the test volume:
-- **Bx spread** — peak-to-peak variation of $B_x$ as a percentage of center $|B_x|$
-- **YZ leakage** — worst-case transverse component $\sqrt{B_y^2+B_z^2}$ as a percentage of center $|B_x|$
+The UI reports $|B|$, $B_x$, $B_y$, $B_z$ at the center, and two dimensionless homogeneity metrics in **parts per million (ppm)** over the spherical test volume, both normalized to center $|B_x(0,0,0)|$:
+- **Bx peak-to-peak (`ppm Bx`)** — $(B_{x,\max} - B_{x,\min}) / |B_x(0)| \times 10^6$
+- **YZ transverse leak (`ppm YZ`)** — $\max \sqrt{B_y^2+B_z^2} / |B_x(0)| \times 10^6$
 
 ### Lattices and Configuration
-The simulator supports multiple spherical distributions, automatically cutting out polar regions to form the Z-axis bore:
-- **C60 Mandhala (48 dipoles):** Derived from the $C_{60}$ (truncated icosahedron) lattice. Removing the two hexagonal caps closest to the $\pm Z$ poles leaves 48 dipoles. This geometry preserves $D_{2h}$ symmetry, ensuring $B_y = B_z = 0$ at the center by construction.
-- **Lebedev-110:** A quadrature grid designed for precise spherical integration. After removing polar caps and near-axis points, it leaves a highly symmetric distribution of dipoles that helps suppress higher-order harmonic distortions.
-- **Fibonacci Sphere (Tunable N):** A golden-angle spiral that provides an uniform, aperiodic angular distribution. This breaks exact rotational symmetries to "white" harmonic errors in the magnetic field.
+The simulator supports three spherical distributions, automatically removing polar caps to form the Z-axis bore and YZ-plane ($x = 0$) sites where the hemispheric radial polarity flips:
+- **C60 Mandhala (48 dipoles, 7 $D_{2h}$ orbits):** Derived from the $C_{60}$ (truncated icosahedron) vertices. Removing the two hexagonal caps ($|z| \ge 0.8$) leaves 48 dipoles with full $D_{2h}$ symmetry, ensuring $B_y = B_z = 0$ at the center by construction.
+- **Lebedev-110 (`ld0110`, 90 dipoles, 14 $D_{2h}$ orbits):** Exact degree-17 octahedral quadrature grid ($A_1 + A_3 + 3B + C = 110$ nodes). Removing polar caps ($|z| \ge 0.9$) and YZ-plane sites ($|x| \le 10^{-3}$) leaves 90 dipoles in 14 symmetry orbits for high-order multipole suppression.
+- **Fibonacci Sphere (Tunable $N = 20\dots 400$):** Golden-angle spiral providing a quasi-uniform, aperiodic angular distribution to spread ("whiten") harmonic errors across multipole orders.
 
-User-adjustable parameters include inner/outer radii, test volume radius, magnet dimensions, minimum physical gap (auto-clamped to prevent physical collisions), and remanence ($B_r$).
+User-adjustable parameters include inner/outer shell radii, test volume radius, magnet diameter and length, minimum physical magnet gap, holder bore clearance, an optional **Z-axis access bore** (automatically bounded against magnet pockets), and remanence ($B_r$). Close dipole pairs are automatically offset outward via per-magnet minimum offset bounds so irregular or dense lattices remain collision-free.
 
 ### Visualization and Field Mapping
-- **Interactive 3D Scene:** Orbit/pan/zoom via Three.js, showing the inner sphere, outer bounding shell, test volume wireframe, and color-coded dipoles (N/S faces).
-- **2D Heatmaps:** Live-updating $|B|$ maps in the XY, XZ, and YZ planes.
-- **Bore Profile:** $B_x$, $B_y$, $B_z$ along the Z-axis over the test range.
-- **Schlegel Diagram:** A stereographic projection from the North pole (+Z axis) to a 2D plane. This diagram visualizes the lattice topology (connecting nearest neighbors) and the magnetic polarity of each dipole. The polarity is calculated dynamically via the dot product of the moment and direction vectors, color-coding the nodes (e.g., Blue for North-inward, Red for South-inward). This provides a clear, printable map of the 3D spherical arrangement and assembly sequence.
+- **Interactive 3D Scene:** Singularity-free spherical orbit, view-plane pan, and auto-scaled zoom via Three.js, showing the inner cavity, outer bounding shell, Z access bore walls, test volume wireframe, and N/S color-coded dipoles (or symmetry-orbit colors and dipole indices).
+- **2D Heatmaps:** Worker-accelerated $|B|$ maps in the XY, XZ, and YZ planes across the test sphere, with adaptive high-precision colorbar bounds and live cursor coordinate/field readout.
+- **Bore Z-Profile:** Two-panel Z-axis plot displaying full-bore $B_x, B_y, B_z$ (in Tesla across $\pm R_{\text{outer}}$) alongside test-zone $\Delta B_x / B_{x0}$ and $|B_{yz}| / B_{x0}$ deviations (in ppm across $\pm R_{\text{test}}$).
+- **Schlegel Diagram:** Interactive toolbar view and printable PDF map using stereographic projection from the $+Z$ pole, with adaptive local-neighbor topology edges, $+X / +Y$ orientation axes, dynamic node sizing, and hemispheric polarity color coding.
 
 ### Optimization (Simulated Annealing)
-Parallel simulated annealing in Web Workers to optimize the radial position (offset) of each magnet.
-- **Objective function:** A user-adjustable slider balances homogeneity ($P_{homog}$) vs. field strength ($P_{field}$).
-- **Symmetry Locking:** For symmetric lattices (C60, Lebedev), the SA engine identifies mirror pairs/orbits and moves them identically. This halves the search space and enforces the structural symmetry of the resulting field.
-- **Collision Checking:** Each iterative nudge is checked against the geometric `min gap` constraint to ensure the resulting model can be physically assembled.
+Parallel multi-threaded simulated annealing in Web Workers optimizes the radial offsets of the dipoles:
+- **Constrained Targets:** Two coupled inputs — **Max inhomogeneity (ppm)** ($\text{ppm}_{Bx} + 2\,\text{ppm}_{YZ}$) and **Min Field $|B_x|$ (T)** — where the last edited box serves as the hard constraint and the other becomes the optimization objective.
+- **Tabulated Search & Dense Validation:** Exploiting the Harmonic Maximum Principle ($\nabla^2 \vec{B} = 0$ inside the source-free bore), the workers tabulate each symmetry group's field on 154 boundary points using 4-point cubic Lagrange interpolation, refine each restart with coordinate golden-section polish, and validate finalists by direct Biot–Savart integration on **698 independent volume/boundary points**.
+- **Symmetry Locking:** For $D_{2h}$-symmetric lattices (C60, Lebedev-110), locking symmetry groups mirror-equivalent dipoles into orbits (7 or 14 DOF), preserving exact cancellation of $B_y, B_z$ at the center; unlocking optimizes every dipole independently.
 
 ### Export (PDF, CSV, STEP)
-The tool features robust export capabilities for manufacturing:
-- **PDF Report:** Contains simulation parameters, center field stats, 3D renders from multiple angles, 2D heatmaps, the Schlegel diagram, and a comprehensive **Dipole Table**. The table lists the ID, the absolute radial position of the North pole face ($r_N$), the radial position of the South pole face ($r_S$), the moment direction vector, and the symmetry orbit.
-- **CSV:** Exports a build sheet for machining or 3D-printing assembly jigs.
-- **STEP:** Generates an AP214 STEP file containing the exact 3D cylindrical solids of the optimized array, ready to import directly into CAD software for holder design. Only the magnets are saved in the STEP file.
+- **PDF Report:** Generates a multi-page report with simulation parameters, 698-point validated field statistics, multi-angle 3D renders, offscreen-rendered XY/XZ/YZ heatmaps, the two-panel Z-bore profile, the Schlegel diagram, and a complete **Dipole Table**.
+- **CSV (Shop):** Exports per-dipole spherical angles ($\theta, \varphi$), direction cosines, radial seat/center/outer positions, pocket machining depth from the outer shell rim, Cartesian pole coordinates, and inward pole orientation (`N`/`S`).
+- **STEP (AP214):** Provides two pure-JavaScript manifold `CLOSED_SHELL` B-rep exports for CAD/CAM and 3D printing:
+  - **`STEP (holder)`:** The machinable/printable spherical shell from `Inner R` to `Outer R` with **stepped radial pockets** (outer clearance pocket stepping down at an annular planar seat at each magnet's exact optimized radius $R + \text{offset}_i$ to an inner retaining lip aperture), optional polar Z access bores, and exact analytical arc splitting across the `SPHERICAL_SURFACE` periodic seam.
+  - **`STEP (magnets)`:** All solid cylindrical magnets placed at their optimized 3D positions for assembly verification and BOM checks.
 
 ---
 
@@ -131,8 +132,8 @@ A Fibonacci Lattice on a sphere breaks discrete rotational symmetry entirely.
 * **Spectral Whitening:** By breaking symmetry, the harmonic distortion is "spread" across the entire spectrum. Instead of massive, specific-order distortions, the error is distributed into many tiny, negligible errors across all orders. This is now fully testable in the simulator.
 
 ### 4. Practical Implementation
-While Fibonacci and Lebedev distributions offer theoretical improvements, assembly is challenging. The lack of standard angles makes machining complex, maybe 3D printing is an option. A STEP file can be exported, it seems to open correctly in Solidworks and FreeCAD 1.0.0. The simulator also outputs  exact radial pole coordinates and a Schlegel diagram (a reminder of my old fullerene chemistry work).
+While Fibonacci and Lebedev distributions offer theoretical improvements, non-standard radial angles make conventional machining complex, making 3D printing (PLA/PETG/PEEK) ideal. Both the stepped spherical holder (with exact mechanical magnet seats and optional Z access bore) and the magnet set can be exported directly as manifold AP214 STEP files for SolidWorks and FreeCAD 1.0+, alongside a shop CSV and a printable Schlegel assembly diagram (a reminder of my old fullerene chemistry work).
 
 ---
 
-last updated 19 April 2026
+last updated 4 December 2026
