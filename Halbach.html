@@ -274,7 +274,7 @@ input.calc-field.warn {
 <div class="left">
   <div class="brand">
     <h1>Halbach Ring</h1>
-    <p>MAGNETIC ARRAY SIMULATOR · v2.6</p>
+    <p>MAGNETIC ARRAY SIMULATOR · v2.7</p>
   </div>
 
 
@@ -486,7 +486,7 @@ input.calc-field.warn {
         <input type="number" id="testRadius" value="10" min="1" max="200" step="1" oninput="update()">
       </div>
       <div class="field-row">
-        <label title="(max − min) / mean of |B| sampled over the test sphere">Inhomogeneity (%)</label>
+        <label title="Peak-to-peak |B| over the test sphere (surface and centre) divided by |B| at its centre. The sphere is centred on the axis at the mid-plane of the magnet stack.">Inhomogeneity (%)</label>
         <input type="text" id="varianceResult" class="calc-field" value="—" readonly>
       </div>
     </div>
@@ -525,7 +525,7 @@ input.calc-field.warn {
     </div>
   </div>
 
-  <div class="footer">NitaD - Univ. Paris-Saclay - 18 July 2026</div>
+  <div class="footer">NitaD - Univ. Paris-Saclay - 30 December 2026</div>
 </div>
 
 <!-- MAIN -->
@@ -735,6 +735,9 @@ function showSphereMap() {
 //cylinders
 const MU0 = 4e-7 * Math.PI;
 const N_RINGS = 32;
+// 16-point Gauss-Legendre rule on [-1, 1] (positive nodes and their weights).
+const GL_X = [0.09501250983763744,0.2816035507792589,0.45801677765722737,0.6178762444026438,0.755404408355003,0.8656312023878318,0.9445750230732326,0.9894009349916499];
+const GL_W = [0.18945061045506847,0.1826034150449236,0.16915651939500256,0.14959598881657682,0.12462897125553395,0.0951585116824929,0.062253523938647776,0.027152459411754058];
 
 function ellipticKE(m) {
   // AGM (Abramowitz & Stegun 17.6): E/K = 1 - Sum_{n>=0} 2^{n-1} c_n^2,
@@ -805,18 +808,33 @@ function cylinderField(px, py, pz,
   const d_e2  = dx * e2x + dy * e2y + dz * e2z;
   const rho   = Math.sqrt(d_e1 * d_e1 + d_e2 * d_e2);
 
-  const ds = 2 * halfL / N_RINGS;
-  const dI = K * ds;
   let B_axial_total = 0, B_radial_total = 0;
-  for (let n = 0; n < N_RINGS; n++) {
-    const t    = -halfL + (n + 0.5) * ds;
-    const zeta = d_ax - t;
-    // Keep the existing 32-slice approximation, retaining every current ring.
+  // Distance from the evaluation point to the current sheet (the curved surface).
+  const sheet = Math.hypot(Math.max(0, Math.abs(d_ax) - halfL), rho - a);
+  if (sheet >= 0.5 * halfL) {
+    // Away from the sheet the integrand is smooth: 16 Gauss-Legendre rings are
+    // accurate to ~1e-9, at half the cost of the midpoint rule below.
+    for (let n = 0; n < 8; n++) {
+      const dI = K * GL_W[n] * halfL;
+      for (let sgn = -1; sgn <= 1; sgn += 2) {
+        const { Baxial, Bradial } = ringField(a, dI, rho, d_ax - sgn * GL_X[n] * halfL);
+        B_axial_total  += Baxial;
+        B_radial_total += Bradial;
+      }
+    }
+  } else {
+    // Close to the sheet the midpoint rule is the robust choice; the ring spacing is
+    // kept below half the distance to the sheet (at least N_RINGS, at most 1024 rings).
     // A point exactly on an ideal filament is undefined (NaN), not zero.
-
-    const { Baxial, Bradial } = ringField(a, dI, rho, zeta);
-    B_axial_total  += Baxial;
-    B_radial_total += Bradial;
+    const nRings = Math.min(1024, Math.max(N_RINGS, Math.ceil(4 * halfL / Math.max(sheet, 1e-9))));
+    const ds = 2 * halfL / nRings;
+    const dI = K * ds;
+    for (let n = 0; n < nRings; n++) {
+      const t = -halfL + (n + 0.5) * ds;
+      const { Baxial, Bradial } = ringField(a, dI, rho, d_ax - t);
+      B_axial_total  += Baxial;
+      B_radial_total += Bradial;
+    }
   }
 
   let Bx, By, Bz;
@@ -913,6 +931,11 @@ function updateUIToggle() {
   const isTwoRings = (numRings === '2');
   document.getElementById('ring2-params').style.display = isTwoRings ? 'block' : 'none';
   document.getElementById('phaseOffsetContainer').style.display = isTwoRings ? 'block' : 'none';
+  // Untouched factory values: stack the two rings symmetrically about z = 0, where
+  // the holder is centred, and make the holder thick enough to contain them.
+  const z1 = document.getElementById('magZ1'), z2 = document.getElementById('magZ2'), th = document.getElementById('holderThick');
+  if (isTwoRings && z1.value === '0' && z2.value === '21' && th.value === '40') { z1.value = '-10.5'; z2.value = '10.5'; th.value = '45'; }
+  else if (!isTwoRings && z1.value === '-10.5' && z2.value === '10.5' && th.value === '45') { z1.value = '0'; z2.value = '21'; th.value = '40'; }
   update();
 }
 
@@ -964,6 +987,13 @@ function validInputs() {
   }
   return true;
 }
+// Field figures (centre field, test sphere, XY map) refer to the mid-plane of the
+// magnet stack, which is z = 0 only when the rings are placed symmetrically.
+function stackCentreZ(params) {
+  let lo=Infinity,hi=-Infinity;
+  for(const r of params.rings){lo=Math.min(lo,r.zOffset);hi=Math.max(hi,r.zOffset);}
+  return Number.isFinite(lo)?(lo+hi)/2:0;
+}
 function magnetBoxes(params, extra=0) {
   const boxes=[];
   params.rings.forEach((r,ri)=>{
@@ -971,7 +1001,7 @@ function magnetBoxes(params, extra=0) {
       const t=i*2*Math.PI/r.nPoles,theta=t+r.phaseOffset,phi=params.k*t+r.phaseOffset;
       boxes.push({cx:r.rPlace*Math.cos(theta),cy:r.rPlace*Math.sin(theta),cz:r.zOffset,phi,
         hL:r.magLen/2+extra,hW:(r.shape==='cylinder'?r.magDiam:r.magWidth)/2+extra,
-        hH:(r.shape==='cylinder'?r.magDiam:r.magHeight)/2+extra,ri,i});
+        hH:(r.shape==='cylinder'?r.magDiam:r.magHeight)/2+extra,ri,i,cyl:r.shape==='cylinder'});
     }
   });return boxes;
 }
@@ -1009,9 +1039,10 @@ function pocketLayout(params,h) {
 }
 function testVolumeClear(params,radius) {
   // Conservative box envelope prevents samples inside magnet material.
+  const zc=stackCentreZ(params);
   return magnetBoxes(params).every(b=>{
     const c=Math.cos(b.phi),s=Math.sin(b.phi),u=-b.cx*c-b.cy*s,v=b.cx*s-b.cy*c;
-    const distance=Math.hypot(Math.max(0,Math.abs(u)-b.hL),Math.max(0,Math.abs(v)-b.hW),Math.max(0,Math.abs(b.cz)-b.hH));
+    const distance=Math.hypot(Math.max(0,Math.abs(u)-b.hL),Math.max(0,Math.abs(v)-b.hW),Math.max(0,Math.abs(b.cz-zc)-b.hH));
     return distance>radius+1e-6;
   });
 }
@@ -1029,18 +1060,21 @@ function disposeGroup(group) {
   for(const m of materials)for(const v of Object.values(m))if(v?.isTexture)textures.add(v);
   geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());scene.remove(group);
 }
-function volumePoints(radius,dense=false) {
-  const points=[[0,0,0]],n=dense?256:64;
-  for(const scale of (dense?[.35,.7,1]:[.5,1]))for(let i=0;i<n;i++) {
-    const z=1-2*(i+.5)/n,t=(i+.37)*Math.PI*(3-Math.sqrt(5)),r=Math.sqrt(1-z*z)*radius*scale;
-    points.push([r*Math.cos(t),r*Math.sin(t),z*radius*scale]);
+function volumePoints(radius,dense=false,zc=0) {
+  // Centre first, then the sphere surface only: |B| is subharmonic, so its maximum
+  // lies on the surface and interior shells would add nothing but cost.
+  const points=[[0,0,zc]],n=dense?768:128;
+  for(let i=0;i<n;i++) {
+    const z=1-2*(i+.5)/n,t=(i+.37)*Math.PI*(3-Math.sqrt(5)),r=Math.sqrt(1-z*z)*radius;
+    points.push([r*Math.cos(t),r*Math.sin(t),zc+z*radius]);
   }return points;
 }
 function magnitudeMetric(values) {
-  let min=Infinity,max=-Infinity,sum=0;
-  for(const v of values){if(!Number.isFinite(v))return Infinity;min=Math.min(min,v);max=Math.max(max,v);sum+=v;}
-  const mean=sum/values.length;
-  return mean>1e-6?(max-min)/mean:Infinity;
+  // Peak-to-peak |B| over the centre value; values[0] is the centre sample.
+  let min=Infinity,max=-Infinity;
+  for(const v of values){if(!Number.isFinite(v))return Infinity;min=Math.min(min,v);max=Math.max(max,v);}
+  const centre=values[0];
+  return centre>1e-6?(max-min)/centre:Infinity;
 }
 
 //prams
@@ -1219,17 +1253,18 @@ function checkCollisions(params, minGap) {
     return Math.max(gapZ, gapXY);
   }
 
+  // Report the worst (smallest-gap) offending pair, not just the first one found.
+  let worst = null;
   for (let a = 0; a < all.length; a++) {
     for (let b = a + 1; b < all.length; b++) {
       const gap = pairGap(all[a], all[b]);
-      if (gap < minGap) {
-        return {
-          collides: true,
-          info: `Ring ${all[a].ringIdx+1} #${all[a].idx+1} ↔ Ring ${all[b].ringIdx+1} #${all[b].idx+1} (gap ${gap.toFixed(2)} mm < ${minGap} mm)`
-        };
-      }
+      if (gap < minGap && (!worst || gap < worst.gap)) worst = { gap, a: all[a], b: all[b] };
     }
   }
+  if (worst) return {
+    collides: true,
+    info: `Ring ${worst.a.ringIdx+1} #${worst.a.idx+1} ↔ Ring ${worst.b.ringIdx+1} #${worst.b.idx+1} (gap ${worst.gap.toFixed(2)} mm < ${minGap} mm)`
+  };
   return { collides: false };
 }
 
@@ -1237,7 +1272,10 @@ function checkCollisions(params, minGap) {
 function pointInBoxes(point,boxes) {
   return boxes.some(b=>{
     const x=point[0]-b.cx,y=point[1]-b.cy,z=point[2]-b.cz,c=Math.cos(b.phi),s=Math.sin(b.phi);
-    return Math.abs(x*c+y*s)<=b.hL+1e-8 && Math.abs(-x*s+y*c)<=b.hW+1e-8 && Math.abs(z)<=b.hH+1e-8;
+    const u=x*c+y*s,v=-x*s+y*c;
+    if(Math.abs(u)>b.hL+1e-8)return false;
+    // Cylinders lie along the moment (u): their cross-section in (v, z) is a disc.
+    return b.cyl?v*v+z*z<=(b.hW+1e-8)*(b.hW+1e-8):Math.abs(v)<=b.hW+1e-8&&Math.abs(z)<=b.hH+1e-8;
   });
 }
 async function numericalJob(job,progress=()=>{},pause=()=>Promise.resolve()) {
@@ -1255,14 +1293,15 @@ async function numericalJob(job,progress=()=>{},pause=()=>Promise.resolve()) {
     const points=[];
     for(let j=0;j<job.N;j++)for(let i=0;i<job.N;i++) {
       const u=(i/(job.N-1)*2-1)*job.xRange,v=(1-j/(job.N-1)*2)*job.yRange;
-      points.push(job.plane==='xy'?[u,v,0]:job.plane==='xz'?[u,0,v]:[0,u,v]);
+      points.push(job.plane==='xy'?[u,v,job.z0||0]:job.plane==='xz'?[u,0,v]:[0,u,v]);
     }
     // The XY bore circle is masked per pixel by the caller, so samples just outside
     // it remain available for smooth interpolation at the edge.
     return sample(job.params,points);
   }
   if(job.kind==='optimize') {
-    const sparse=volumePoints(job.radius),dense=volumePoints(job.radius,true),candidates=[],visited=new Set();
+    const zc=stackCentreZ(job.params);
+    const sparse=volumePoints(job.radius,false,zc),dense=volumePoints(job.radius,true,zc),candidates=[],free=[],visited=new Set();
     const original=job.params.rings[1].phaseOffset*180/Math.PI;
     // Rotations whose holder pockets are valid (exportable) rank first, then by field variation.
     const holderOK=params=>!job.holder||pocketLayout(params,job.holder).errors.length===0;
@@ -1273,28 +1312,39 @@ async function numericalJob(job,progress=()=>{},pause=()=>Promise.resolve()) {
       const params={...job.params,rings:job.params.rings.map((r,i)=>i===1?{...r,phaseOffset:angle*Math.PI/180}:r)};
       if(checkCollisions(params,job.minGap).collides||!testVolumeClear(params,job.radius))return;
       const score=magnitudeMetric(await sample(params,sparse));
-      if(Number.isFinite(score)){candidates.push({angle,score,params,holderOK:holderOK(params)});candidates.sort(rank);if(candidates.length>12)candidates.pop();}
+      if(Number.isFinite(score)){
+        const c={angle,score,params,holderOK:holderOK(params)};
+        candidates.push(c);candidates.sort(rank);if(candidates.length>12)candidates.pop();
+        // Also remember the best rotations regardless of the holder, so the user is
+        // told when a non-exportable rotation would be more homogeneous.
+        free.push(c);free.sort((a,b)=>a.score-b.score);if(free.length>3)free.pop();
+      }
     };
     await evaluate(original);
     for(let angle=0;angle<360;angle+=3){await evaluate(angle);progress({fraction:.65*angle/360});await tick();}
     if(!candidates.length)throw new Error('No non-overlapping configuration with a clear test sphere was found.');
-    const seeds=candidates.slice(0,3);
+    const seeds=[...new Set([...candidates.slice(0,3),free[0]])];
     for(let i=0;i<seeds.length;i++)for(let d=-3;d<=3;d+=.25){await evaluate(seeds[i].angle+d);progress({fraction:.65+.2*(i+(d+3)/6)/seeds.length});await tick();}
     // Keep the feasible incumbent as a dense-validation candidate even if it
     // ranked below the sparse shortlist; among equally exportable candidates,
     // never worsen a verified incumbent.
     const baseline={...job.params,rings:job.params.rings.map(r=>({...r}))};
-    const finalists=candidates.slice(0,8);
+    const finalists=[...new Set([...candidates.slice(0,8),...free])];
     if(!checkCollisions(baseline,job.minGap).collides&&testVolumeClear(baseline,job.radius))finalists.push({angle:original,params:baseline,holderOK:holderOK(baseline)});
-    let best=null;
+    let best=null,bestFree=null;
     for(let i=0;i<finalists.length;i++){
       const c=finalists[i],score=magnitudeMetric(await sample(c.params,dense));
-      const cand={angle:c.angle,score,holderOK:c.holderOK};
+      const cand={angle:c.angle,score,holderOK:c.holderOK,params:c.params};
       if(Number.isFinite(score)&&(!best||rank(cand,best)<0))best=cand;
+      if(Number.isFinite(score)&&(!bestFree||score<bestFree.score))bestFree=cand;
       progress({fraction:.85+.15*(i+1)/finalists.length});await tick();
     }
     if(!best)throw new Error('No finite validated field result was found.');
-    return {...best,samples:dense.length};
+    const centre=params=>fieldAtWithParams(0,0,zc,params);
+    const alt=(best.holderOK&&!bestFree.holderOK&&bestFree.score<best.score-1e-9)
+      ?{angle:bestFree.angle,score:bestFree.score,field:centre(bestFree.params)}:null;
+    return {angle:best.angle,score:best.score,holderOK:best.holderOK,samples:dense.length,
+      fieldBefore:centre(baseline),field:centre(best.params),alt};
   }
   throw new Error('Unknown numerical job');
 }
@@ -1317,7 +1367,8 @@ function fieldJob(job,channel='map',progress=()=>{}) {
       error?reject(error):resolve(value);
     };
     try {
-      const src=`const MU0=${MU0};const N_RINGS=${N_RINGS};
+      const src=`const MU0=${MU0};const N_RINGS=${N_RINGS};const GL_X=${JSON.stringify(GL_X)};const GL_W=${JSON.stringify(GL_W)};
+        ${stackCentreZ.toString()}
         ${ellipticKE.toString()}\n${ringField.toString()}\n${cylinderField.toString()}\n${cuboidField.toString()}
         ${_sumField.toString()}\n${fieldAtWithParams.toString()}\n${checkCollisions.toString()}
         ${magnetBoxes.toString()}\n${boxCorners.toString()}\n${pocketLayout.toString()}\n${testVolumeClear.toString()}\n${pointInBoxes.toString()}
@@ -1404,7 +1455,8 @@ async function _drawSingleMapImpl(plane) {
   const numContours = parseInt(document.getElementById('numContours')?.value, 10) || 0;
 
   const G = 96;
-  const grid=await fieldJob({kind:'map',params,plane,xRange,yRange,N:G},'map');
+  const zc=stackCentreZ(params);   // the XY map is the stack mid-plane
+  const grid=await fieldJob({kind:'map',params,plane,xRange,yRange,N:G,z0:zc},'map');
   if(version!==mapVersion)return;
   // Bilinear resampling of the G×G grid (nearest-neighbour gave blocky maps and
   // stair-stepped contours). Pixels whose nearest sample is inside magnet material
@@ -1541,17 +1593,19 @@ async function _drawSingleMapImpl(plane) {
     ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
     ctx.lineWidth = 1.2;
     const step = 24;
+    const arrowBoxes = magnetBoxes(params);
     for (let j = step/2; j < plotH; j += step) {
       for (let i = step/2; i < plotW; i += step) {
         const u = (i / (plotW - 1)) * 2 * xRange - xRange;
         const v = ((plotH - 1 - j) / (plotH - 1)) * 2 * yRange - yRange;
         let rx = 0, ry = 0, rz = 0;
-        if (plane === 'xy') { rx = u; ry = v; rz = 0; }
+        if (plane === 'xy') { rx = u; ry = v; rz = zc; }
         else if (plane === 'xz') { rx = u; ry = 0; rz = v; }
         else if (plane === 'yz') { rx = 0; ry = u; rz = v; }
 
         const rad = Math.sqrt(rx * rx + ry * ry);
         let inside = (plane === 'xy') ? (rad <= boreRi) : (rad <= boreRi && Math.abs(rz) <= halfZ);
+        if (inside && pointInBoxes([rx, ry, rz], arrowBoxes)) inside = false;
 
         if (inside) {
           const vec = _sumField(rx, ry, rz, params);   // same parameter snapshot as the heatmap
@@ -1668,13 +1722,13 @@ async function _drawSingleMapImpl(plane) {
   ctx.textAlign = "center";
   ctx.fillText("B Field", cbX + cbW / 2, mt - 15);
 
-  const Bcenter = fieldAtWithParams(0, 0, 0, params);
+  const Bcenter = fieldAtWithParams(0, 0, zc, params);
   ctx.save();
   ctx.fillStyle = isExport ? "#111827" : "#e2eaf5";
   ctx.font = "12px 'JetBrains Mono', monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
-  ctx.fillText("Center: " + Bcenter.toFixed(3) + " T", ml + plotW / 2, mt - 8);
+  ctx.fillText((plane === "xy" ? "Plane z = " + zc.toFixed(1) + " mm · " : "") + "Center (z = " + zc.toFixed(1) + " mm): " + Bcenter.toFixed(3) + " T", ml + plotW / 2, mt - 8);
   ctx.restore();
 
   } finally {
@@ -1687,6 +1741,7 @@ async function _drawSingleMapImpl(plane) {
 async function estimateOptimalOffset() {
   if(busy||!validInputs())return;
   const params=getMagnetParams();if(params.rings.length<2)return;
+  if(params.k!==2){showTooltip('The rotation search minimises the inhomogeneity of a dipole field and is only available for k = 2.',7000);return;}
   const radius=Number(document.getElementById('testRadius').value),minGap=Number(document.getElementById('minGap').value);
   const btn=document.getElementById('btn-estimate'),original=btn.textContent;
   busy=true;clearTimeout(updateTimer);lockControls(true);
@@ -1697,7 +1752,9 @@ async function estimateOptimalOffset() {
     const result=await fieldJob({kind:'optimize',params,radius,minGap,holder:holderParams()},'optimize',p=>{btn.textContent='Cancel ('+Math.round(p.fraction*100)+'%)';});
     document.getElementById('phaseOffset2').value=result.angle.toFixed(8);
     showTooltip('Rotation search complete: '+result.angle.toFixed(2)+'° · '+(result.score*100).toFixed(2)+'% inhomogeneity · '+result.samples+' validation points'
-      +(result.holderOK?'':'\nNo rotation passes the holder pocket checks, so STEP export will still fail (see the holder warning).'),10000);
+      +'\nCentre field '+result.fieldBefore.toFixed(3)+' T → '+result.field.toFixed(3)+' T'+(result.field<0.9*result.fieldBefore?' (homogeneity gained by partly cancelling the field)':'')
+      +(result.alt?'\nBest rotation ignoring the holder: '+result.alt.angle.toFixed(2)+'° · '+(result.alt.score*100).toFixed(2)+'% · '+result.alt.field.toFixed(3)+' T (pockets would overlap, not exportable)':'')
+      +(result.holderOK?'':'\nNo rotation passes the holder pocket checks, so STEP export will still fail (see the holder warning).'),14000);
   } catch(e) {showTooltip(e.name==='AbortError'?'Rotation search cancelled; original rotation retained.':'Rotation search failed: '+e.message,7000);}
   finally {busy=false;lockControls(false);btn.onclick=oldClick;btn.textContent=original;update();}
 }
@@ -1735,7 +1792,8 @@ async function buildSphereGeometry() {
   let minB = Infinity, maxB = -Infinity;
 
   const points=[];
-  for(let i=0;i<vCount;i++)points.push([pos.getX(i),pos.getY(i),pos.getZ(i)]);
+  const zc=stackCentreZ(params);   // the test sphere sits on the stack mid-plane
+  for(let i=0;i<vCount;i++)points.push([pos.getX(i),pos.getY(i),pos.getZ(i)+zc]);
   let sampled;
   try {sampled=await fieldJob({kind:'points',params,points},'sphere');}
   catch(e){geometry.dispose();if(e.name!=='AbortError')showTooltip('Sphere map failed: '+e.message,6000);return;}
@@ -2014,13 +2072,17 @@ function computeStats() {
     return;
   }
 
-  const centerBinner = fieldAtWithParams(0, 0, 0, params);
+  const zc = stackCentreZ(params);
+  const centerBinner = fieldAtWithParams(0, 0, zc, params);
 
+  // Peak |B| on the holder's outer cylinder: fine angular scan in the stack
+  // mid-plane and in each ring's own plane.
   let peakBouter = 0;
-  const numSamples = 32;
-  for (let i = 0; i < numSamples; i++) {
+  const numSamples = 180;
+  const planes = [...new Set([zc, ...params.rings.map(r => r.zOffset)])];
+  for (const z of planes) for (let i = 0; i < numSamples; i++) {
     const a = (i / numSamples) * Math.PI * 2;
-    const b = fieldAtWithParams(Ro * Math.cos(a), Ro * Math.sin(a), 0, params);
+    const b = fieldAtWithParams(Ro * Math.cos(a), Ro * Math.sin(a), z, params);
     if (b > peakBouter) peakBouter = b;
   }
 
@@ -2032,6 +2094,8 @@ function computeStats() {
   const binnerEl = document.getElementById('stat-Binner');
   const bouterEl = document.getElementById('stat-Bouter');
   binnerEl.value = centerBinner.toFixed(3) + ' T';
+  binnerEl.title = '|B| on the axis at the stack mid-plane, z = ' + zc.toFixed(2) + ' mm';
+  bouterEl.title = 'Peak |B| on the holder outer diameter (180 angles, mid-plane and each ring plane)';
   bouterEl.value = peakBouter.toFixed(3) + ' T';
 
   // Red styling on B Center when there is a collision
@@ -2046,10 +2110,11 @@ function computeStats() {
 async function calculateVariance(colInfo) {
   const version=sceneVersion,params=getMagnetParams(),radius=Number(document.getElementById('testRadius').value);
   const resultField=document.getElementById('varianceResult');
+  if(params.k!==2) { resultField.value='n/a (k ≠ 2)';resultField.classList.remove('warn');return; }
   if(!testVolumeClear(params,radius)) { resultField.value='Test sphere intersects magnets';return; }
   resultField.value='Computing…';
   try {
-    const values=await fieldJob({kind:'points',params,points:volumePoints(radius,true)},'stats');
+    const values=await fieldJob({kind:'points',params,points:volumePoints(radius,true,stackCentreZ(params))},'stats');
     if(version!==sceneVersion)return;
     const value=magnitudeMetric(values);
     resultField.value=Number.isFinite(value)?(value*100).toFixed(2)+' %':'N/A';
@@ -2076,6 +2141,7 @@ function updateHelperTooltip(colInfo) {
     t.classList.remove('has-warning');
   }
 
+  params.rings.forEach((r,i)=>{if(r.nPoles<=2*params.k)html+='<span style="color:var(--danger)">Ring '+(i+1)+': '+r.nPoles+' magnets cannot represent order k='+params.k+' (use more than '+(2*params.k)+')</span><br>';});
   const holderIssues=pocketLayout(params,holderParams()).errors;
   if(holderIssues.length)html += '<span style="color:var(--danger)">Holder export: '+holderIssues.join(' · ')+'</span><br>';
   html += `Rotate: Left drag &nbsp;|&nbsp; Zoom: Scroll · Pan: Right drag`;
@@ -2656,7 +2722,7 @@ function updateHelperTooltip(colInfo) {
 `ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('Halbach Array STEP export'),'2;1');
-FILE_NAME('halbach_array.step','${now}',('HalbachSim'),('Univ. Paris-Saclay'),'HalbachRingSimulator v2.6','','');
+FILE_NAME('halbach_array.step','${now}',('HalbachSim'),('Univ. Paris-Saclay'),'HalbachRingSimulator v2.7','','');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN {1 0 10303 214 3 1 1}'));
 ENDSEC;
 DATA;
@@ -2762,7 +2828,7 @@ async function generatePDF() {
   await new Promise(r => setTimeout(r, 100));
 
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
+  const doc = new jsPDF({ compress: true });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 10;
   const contentWidth = pageWidth - 2 * margin;
@@ -2776,10 +2842,11 @@ async function generatePDF() {
   const p = getMagnetParams();
   const radius=Number(document.getElementById('testRadius').value);
   if(!testVolumeClear(p,radius))throw new Error('Test sphere intersects magnet material');
-  const reportValues=await fieldJob({kind:'points',params:p,points:volumePoints(radius,true)},'report');
+  const zc=stackCentreZ(p);
+  const reportValues=await fieldJob({kind:'points',params:p,points:volumePoints(radius,true,zc)},'report');
   const reportVariation=magnitudeMetric(reportValues);
-  const reportVariationText=Number.isFinite(reportVariation)?(reportVariation*100).toFixed(2)+' %':'N/A';
-  document.getElementById('varianceResult').value=reportVariationText;
+  const reportVariationText=p.k!==2?'n/a (k != 2)':Number.isFinite(reportVariation)?(reportVariation*100).toFixed(2)+' %':'N/A';
+  document.getElementById('varianceResult').value=reportVariationText.replace('!=','≠');
   const holderIn = document.getElementById('holderIn').value;
   const holderOut = document.getElementById('holderOut').value;
   const holderThick = document.getElementById('holderThick').value;
@@ -2821,9 +2888,9 @@ async function generatePDF() {
   doc.text("Computed & Display Parameters", margin, y); y += 6;
   doc.setFont("helvetica", "normal");
   doc.text(`Contour Lines: ${numContours} | Min Gap: ${minGap} mm`, margin, y); y += 6;
-  doc.text(`Center Field: ${document.getElementById('stat-Binner').value}`, margin, y); y += 6;
-  doc.text(`Outside Field (Leakage): ${document.getElementById('stat-Bouter').value}`, margin, y); y += 6;
-  doc.text(`Field inhomogeneity (max-min)/mean, test sphere R=${radius} mm: ${reportVariationText} (${reportValues.length} samples)`, margin, y); y += 8;
+  doc.text(`Center Field (axis, stack mid-plane z = ${zc.toFixed(2)} mm): ${document.getElementById('stat-Binner').value}`, margin, y); y += 6;
+  doc.text(`Peak Outside Field on holder outer diameter (Leakage): ${document.getElementById('stat-Bouter').value}`, margin, y); y += 6;
+  doc.text(`Field inhomogeneity (max-min)/centre of |B|, test sphere R=${radius} mm at z=${zc.toFixed(2)} mm: ${reportVariationText} (${reportValues.length} samples)`, margin, y); y += 8;
 
   // Collision state in report
   const colState = checkCollisions(p, parseFloat(minGap) || 0);
@@ -2873,7 +2940,7 @@ async function generatePDF() {
   const canvas3D = renderer.domElement;
   const aspect3D = canvas3D.height / canvas3D.width;
   const imgHeight3D = contentWidth * aspect3D;
-  doc.addImage(canvas3D.toDataURL("image/png"), "PNG", margin, y, contentWidth, imgHeight3D);
+  doc.addImage(canvas3D.toDataURL("image/png"), "PNG", margin, y, contentWidth, imgHeight3D, undefined, "FAST");
 
   scene.background = originalBg;
   scene.fog = originalFog;
@@ -2907,8 +2974,8 @@ async function generatePDF() {
     const plane = planes[i];
     await _drawSingleMapImpl(plane);
     doc.setFont("helvetica", "bold");
-    doc.text(`2D Field Map: ${plane.toUpperCase()} Plane`, margin, 20);
-    doc.addImage(mapCanvas.toDataURL("image/png"), "PNG", margin, 25, contentWidth, contentWidth);
+    doc.text(`2D Field Map: ${plane.toUpperCase()} Plane` + (plane === 'xy' ? ` (z = ${zc.toFixed(2)} mm)` : ''), margin, 20);
+    doc.addImage(mapCanvas.toDataURL("image/png"), "PNG", margin, 25, contentWidth, contentWidth, undefined, "FAST");
   }
 
   if (originalPlane) {

@@ -5,7 +5,7 @@ In this repository there are two web based simulators for calculating and visual
 
 The `Halbach.html` is an interactive, web-based 3D simulator for calculating and visualizing the magnetic fields of finite-length Halbach rings. This program was initially created in LabVIEW during 2014–2018 for a Hall measuring system (see my repos) and upgraded recently with a local Qwen-Coder 70b, then further improved with Gemini 3.1 and Claude Sonnet 4.6 / Opus 4.7.
 
-Version 2 adds two concentric rings with independent geometry and an optional inter-ring phase optimizer, making it a practical tool for designing shimmed or compound Halbach magnets. Version 2.5 extends the model to **per-ring magnet shape and pole count** — so Ring 1 can be eight cylindrical magnets while Ring 2 is twelve parallelepiped tiles — along with a **STEP (AP214) exporter** for direct import into CAD, and a proper shape-aware **collision check** with a user-defined minimum gap.
+Version 2 adds two concentric rings with independent geometry and an optional inter-ring phase optimizer, making it a practical tool for designing shimmed or compound Halbach magnets. Version 2.5 extends the model to **per-ring magnet shape and pole count** — so Ring 1 can be eight cylindrical magnets while Ring 2 is twelve parallelepiped tiles — along with a **STEP (AP214) exporter** for direct import into CAD, and a proper shape-aware **collision check** with a user-defined minimum gap. Version 2.7 refers all field figures to the **mid-plane of the magnet stack**, reports the centre field before and after a rotation search, and uses a more accurate cylinder integration.
 
 ## A. Mathematical Model
 
@@ -24,7 +24,7 @@ $$B_{radial} = \frac{\mu_0 I}{2\pi \rho \sqrt{Q}} \left[ -K(m) + E(m) \frac{a^2 
 
 $$Q = (a+\rho)^2 + \zeta^2 \qquad D = (a-\rho)^2 + \zeta^2 \qquad m = \frac{4a\rho}{Q}$$
 
-To find the field of a solid cylindrical magnet, the simulator numerically integrates `N_RINGS = 32` discrete current loops along the cylinder's axis from $-L/2$ to $+L/2$. This captures the severe 3D end-leakage (fringe fields) that occurs in short arrays.
+To find the field of a solid cylindrical magnet, the simulator integrates current loops along the cylinder's axis from $-L/2$ to $+L/2$. Away from the magnet surface (farther than $L/4$ from the current sheet) it uses a 16-point Gauss–Legendre rule, accurate to about $10^{-6}$ or better; closer to the surface it uses a midpoint rule with at least `N_RINGS = 32` loops, refined so the loop spacing stays below half the distance to the surface. This captures the severe 3D end-leakage (fringe fields) that occurs in short arrays.
 
 ### 2. Parallelepiped magnets — Furlani analytical model
 For cuboid magnets, the simulator uses the closed-form expressions by E. P. Furlani (*Permanent Magnet and Electromechanical Devices*, 2001). The scalar magnetic potential of a uniformly magnetized rectangular block is integrated over its six charge faces, yielding an exact, singularity-free expression for all three components of $\vec{B}$ at any external point. No numerical integration is used — this path is strictly analytical.
@@ -34,14 +34,16 @@ For a single ring of $N$ magnets of order $k$, the angular position of the $i$-t
 
 $$\varphi_i = k \cdot \theta_i$$
 
-* $k=1$: Confined internal field (no field in bore, strong outside).
+* $k=1$: Radial magnetization — zero field on the axis, field mostly outside the ring.
 * $k=2$: Uniform dipole field across the bore.
 * $k=3$: Quadrupole field (linear gradient).
 * $k=4$: Sextupole.
 
 For two rings, each ring has its own pole count $N_r$ and an optional **phase offset** $\Delta_r$ that rigidly rotates the entire pattern — positions *and* moment directions — around the Z axis:
 
-$$\theta_{r,i} = i \cdot \frac{2\pi}{N_r} + \Delta_r \qquad \varphi_{r,i} = k \cdot \theta_{r,i}$$
+$$\theta_{r,i} = i \cdot \frac{2\pi}{N_r} + \Delta_r \qquad \varphi_{r,i} = k \cdot i \cdot \frac{2\pi}{N_r} + \Delta_r$$
+
+The pattern needs more than $2k$ magnets per ring; with fewer the moments alias to a different order and the tool shows a warning.
 
 The global field at any evaluation point is the linear superposition of the contributions from every magnet in every ring, computed through the appropriate kernel (cylinder or cuboid) for that ring's shape.
 
@@ -55,16 +57,19 @@ The global field at any evaluation point is the linear superposition of the cont
 
 ### Global summation and geometry
 * **`_sumField(x, y, z, params)`** — loops over both rings (and every magnet within each ring), reading the ring-specific shape, pole count, placement radius, phase offset and dimensions, then calls the appropriate kernel and accumulates the vector field.
-* **`fieldVectorAt(x, y, z)`** / **`fieldAt(x, y, z)`** — convenience wrappers returning the vector or scalar magnitude of $\vec{B}$.
-* **`checkCollisions(params, minGap)`** — shape-aware clearance test based on the Separating Axis Theorem applied to each magnet's oriented bounding box (radial × tangential × axial half-extents), evaluated pairwise. Correctly handles mixed shapes and unequal pole counts between rings, honours the user's **Min Gap** setting, and reports the worst offending pair in the legend and tooltip.
+* **`fieldAtWithParams(x, y, z, params)`** — scalar magnitude $|\vec{B}|$ from `_sumField`.
+* **`stackCentreZ(params)`** — mid-plane of the magnet stack (midpoint of the lowest and highest ring Z shift). The centre field, the test sphere and the XY map are all taken there, so an asymmetric stack is still evaluated at its own centre.
+* **`checkCollisions(params, minGap)`** — shape-aware clearance test based on the Separating Axis Theorem applied to each magnet's oriented bounding box (radial × tangential × axial half-extents), evaluated pairwise (exact for magnets at the same height, conservative for cylinders at different heights). Correctly handles mixed shapes and unequal pole counts between rings, honours the user's **Min Gap** setting, and reports the worst offending pair in the legend and tooltip.
 
 ### User Interface & Projections
-* **`computeStats(...)`** — evaluates the field at specific geometrical points to populate the UI (center bore field at $(0,0,0)$, peak leakage around the holder perimeter, variance across a user-defined test sphere).
+* **`computeStats(...)`** — evaluates the field at specific geometrical points to populate the UI: centre field on the axis at the stack mid-plane, peak leakage on the holder outer diameter (180 angles in the mid-plane and in each ring plane), and the inhomogeneity over a user-defined test sphere.
+* **Inhomogeneity** — peak-to-peak $|\vec{B}|$ over 768 points on the test-sphere surface plus its centre, divided by $|\vec{B}|$ at the centre. Only the surface is sampled because the maximum of $|\vec{B}|$ cannot lie inside a source-free volume. It is defined for $k=2$ only; other orders show "n/a".
+* **`estimateOptimalOffset()`** — rotation search for Ring 2 ($k=2$): a 3° scan refined to 0.25°, then validated on the dense point set. Rotations whose holder pockets are valid rank first. The result reports the centre field before and after — rotating a ring improves relative homogeneity partly by cancelling field — and, when it exists, the more homogeneous rotation that the open-top holder cannot accommodate.
 * **`drawSingleMap(plane)`** — renders the 2D cross-sectional heatmaps (XY, XZ, YZ). Generates an off-screen bitmap, computes the field scalar at each pixel, maps it to a color gradient, and calculates continuous isolines. Overlays projected 2D vectors or out-of-plane flux indicators ($\odot$, $\otimes$).
 
 ## C. Exports
-* **PDF report** — parameters, computed stats, 3D render, 2D heatmaps and collision status in a single document.
-* **STEP (AP214)** — pure-JavaScript STEP writer emitting `MANIFOLD_SOLID_BREP` entities for every visible magnet and the holder. Cylinders are built from two circular `ADVANCED_FACE` caps and a lateral `CYLINDRICAL_SURFACE`; cuboids are six planar faces; the holder is a tube with annular top and bottom faces. The file opens directly in FreeCAD, SolidWorks, and Fusion 360.
+* **PDF report** — parameters, computed stats, 3D render, 2D heatmaps and, if present, the collision warning in a single compressed document.
+* **STEP (AP214)** — pure-JavaScript STEP writer emitting `MANIFOLD_SOLID_BREP` entities for every magnet (hidden or not) and the holder, as bodies of a single part. Cylinders are built from two circular `ADVANCED_FACE` caps and a lateral `CYLINDRICAL_SURFACE`; cuboids are six planar faces; the holder is a tube centred on $z=0$ with one open-top rectangular pocket per magnet (magnet envelope plus clearance); stacked magnets with the same footprint share one deeper pocket. Export is refused while magnets collide, pockets overlap, or the holder is too thin. The file opens directly in FreeCAD, SolidWorks, and Fusion 360.
 
 ---
 
