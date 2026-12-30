@@ -83,7 +83,7 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
 <div class="left">
   <div class="brand">
     <h1>Mandhala</h1>
-    <p>RADIAL DIPOLES · LEBEDEV / C60 / FIBONACCI · v2.9</p>
+    <p>RADIAL DIPOLES · LEBEDEV / C60 / FIBONACCI · v2.10</p>
   </div>
 
   <div class="section">
@@ -92,7 +92,7 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
       <select id="lattice" oninput="onLatticeChange()">
         <option value="lebedev">Lebedev-110 (symmetric)</option>
         <option value="c60" selected>C60 Mandhala-48 (very symmetric)</option>
-        <option value="fibonacci">Fibonacci (N-tunable)</option>
+        <option value="fibonacci">Fibonacci mirrored (N-tunable)</option>
       </select>
     </div>
     <div class="field-row"><label>Poles</label><input type="number" id="fibN" value="48" step="1" min="20" max="400" oninput="onLatticeChange()" disabled></div>
@@ -135,7 +135,7 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
       <div class="stat-card"><div class="sv" id="sv-Bx">—</div><div class="sl">Bx center (T)</div></div>
       <div class="stat-card"><div class="sv" id="sv-By">—</div><div class="sl">By center (T)</div></div>
       <div class="stat-card"><div class="sv" id="sv-Bz">—</div><div class="sl">Bz center (T)</div></div>
-      <div class="stat-card"><div class="sv" id="sv-Var">—</div><div class="sl">Sampled homog. ppm</div></div>
+      <div class="stat-card"><div class="sv" id="sv-Var">—</div><div class="sl">Sampled homog. |B| p-p</div></div>
       <div class="stat-card"><div class="sv" id="sv-Score" style="font-size:12px;">—</div><div class="sl">Target Status</div></div>
     </div>
   </div>
@@ -146,13 +146,14 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
       <div class="field-row"><label>Iterations / restart</label><input type="number" id="optIters" value="60000" step="1000" min="100"></div>
       <div class="field-row"><label>Restarts</label><input type="number" id="optRestarts" value="24" step="1" min="1" max="500"></div>
       <div class="field-row"><label>Max Nudge (mm)</label><input type="number" id="optNudge" value="4" step="1"></div>
+      <div class="field-row"><label title="Leave blank for a new random seed each run. The seed used is shown when the run finishes and is written to the PDF and CSV. The same seed, starting offsets, settings and thread count reproduce a run.">Seed (blank = random)</label><input type="number" id="optSeed" value="" step="1" min="0" max="4294967295" placeholder="random"></div>
     </div>
 
     <div class="field-row">
       <label>Optimization Targets <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0;">(last edited = active constraint)</span></label>
       <div class="two-col" style="margin-top:4px;">
         <div class="field-row target-active" id="targetHomogBox" style="margin-bottom:0;">
-          <label id="targetHomogLabel">Max inhomog. (ppm) ●</label>
+          <label id="targetHomogLabel" title="|B| peak-to-peak over the test sphere, relative to |B| at the centre">Max inhomog. (ppm) ●</label>
           <input type="number" id="targetHomog" value="10000" step="10" min="1" oninput="onTargetEdit('homog')">
         </div>
         <div class="field-row target-inactive" id="targetFieldBox" style="margin-bottom:0;">
@@ -174,6 +175,17 @@ body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text
       <button class="btn primary" id="btn-opt" onclick="startOptimization()">▶ Run SA</button>
       <button class="btn danger" id="btn-reset" onclick="resetGeometry()">↺ Reset</button>
     </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title" title="Each magnet gets a random remanence error and a random tilt; the spread of the resulting homogeneity is reported. Model: Br scaled by a normal factor; the whole cylinder tilted about its own centre on two axes (first order in the tilt); no position errors; relative permeability 1.">Tolerance Check (Monte-Carlo)</div>
+    <div class="three-col">
+      <div class="field-row"><label>Br σ (%)</label><input type="number" id="tolBr" value="1" step="0.1" min="0" max="20"></div>
+      <div class="field-row"><label>Tilt σ (°)</label><input type="number" id="tolAng" value="0.5" step="0.1" min="0" max="10"></div>
+      <div class="field-row"><label>Trials</label><input type="number" id="tolN" value="500" step="100" min="10" max="5000"></div>
+    </div>
+    <div class="btn-row"><button class="btn" id="btn-tol" onclick="runToleranceCheck()">Run tolerance check</button></div>
+    <div id="tol-result" style="font-size:11px;margin-top:8px;text-align:center;color:var(--muted);letter-spacing:.04em;line-height:1.6;">—</div>
   </div>
 
   <div class="section">
@@ -465,18 +477,66 @@ function generateC60Points() {
   });
 }
 
-// Fibonacci sphere: very uniform angular distribution, no exact symmetries.
-// Golden-angle spiral: better packing than Lebedev, tunable N, but By/Bz won't
-// be exactly zero at center — the SA will drive them down, hopefully.
+// Mirror-symmetric Fibonacci sphere (N-tunable, exact D₂ₕ).
+//
+// A plain golden-angle spiral has no mirror symmetry: after the pole and x = 0
+// cuts the +x and −x hemispheres hold different numbers of magnets (23 / 21 at
+// N = 48), which left By, Bz ≈ 7 % of Bx at the centre. Here one octant is
+// seeded from the spiral, relaxed by 1/r² repulsion against ALL points of the
+// mirrored set (including its own seven images, which keeps it off the mirror
+// planes), and then reflected 8×. The result is as evenly spread as the plain
+// spiral, has By = Bz = 0 at the centre by construction, and gives the SA
+// N/8 symmetry orbits to work with. N is rounded to a multiple of 8.
+// Fully deterministic: the same N always gives the same lattice.
 function generateFibonacciPoints(N) {
-  const points = [];
-  const phi = Math.PI * (3 - Math.sqrt(5)); // golden angle
-  for (let i = 0; i < N; i++) {
-    const z = 1 - (2*i + 1) / N;
-    const r = Math.sqrt(Math.max(0, 1 - z*z));
-    const theta = phi * i;
-    points.push(new THREE.Vector3(r * Math.cos(theta), r * Math.sin(theta), z));
+  const n8 = Math.max(1, Math.round(N / 8));
+  const M = 8 * n8, ga = Math.PI * (3 - Math.sqrt(5)); // golden angle
+  const spiral = i => {
+    const z = 1 - (2*i + 1) / M, r = Math.sqrt(Math.max(0, 1 - z*z));
+    return [r * Math.cos(ga * i), r * Math.sin(ga * i), z];
+  };
+  const P = [];
+  for (let i = 0; i < M && P.length < n8; i++) {
+    const [x, y, z] = spiral(i);
+    if (x > 0 && y > 0 && z > 0) P.push([x, y, z]);
   }
+  for (let i = 0; P.length < n8; i++) {            // top up by folding into the octant
+    const [x, y, z] = spiral(i);
+    P.push([Math.abs(x) + 1e-3, Math.abs(y) + 1e-3, Math.abs(z) + 1e-3]);
+  }
+  const s = Math.sqrt(4 * Math.PI / M), IT = 400;
+  const F = P.map(() => [0, 0, 0]);
+  for (let it = 0; it < IT; it++) {
+    const step = s * 0.25 * Math.pow(0.016, it / (IT - 1));   // 0.25 s → 0.004 s
+    for (let i = 0; i < n8; i++) {
+      const p = P[i]; let fx = 0, fy = 0, fz = 0;
+      for (let j = 0; j < n8; j++) {
+        const q = P[j];
+        for (let k = 0; k < 8; k++) {
+          if (i === j && k === 0) continue;
+          const dx = p[0] - (k & 1 ? -q[0] : q[0]);
+          const dy = p[1] - (k & 2 ? -q[1] : q[1]);
+          const dz = p[2] - (k & 4 ? -q[2] : q[2]);
+          const d2 = dx*dx + dy*dy + dz*dz + 1e-12, w = 1 / (d2 * d2);
+          fx += dx * w; fy += dy * w; fz += dz * w;
+        }
+      }
+      F[i][0] = fx; F[i][1] = fy; F[i][2] = fz;
+    }
+    for (let i = 0; i < n8; i++) {
+      const p = P[i], f = F[i];
+      const dot = f[0]*p[0] + f[1]*p[1] + f[2]*p[2];
+      const tx = f[0] - dot*p[0], ty = f[1] - dot*p[1], tz = f[2] - dot*p[2];
+      const tn = Math.hypot(tx, ty, tz) || 1;
+      // abs(): a point pushed across a mirror plane is its own image there.
+      const x = Math.abs(p[0] + step*tx/tn), y = Math.abs(p[1] + step*ty/tn), z = Math.abs(p[2] + step*tz/tn);
+      const n = Math.hypot(x, y, z);
+      P[i] = [x/n, y/n, z/n];
+    }
+  }
+  const points = [];
+  for (const q of P) for (let k = 0; k < 8; k++)
+    points.push(new THREE.Vector3(k & 1 ? -q[0] : q[0], k & 2 ? -q[1] : q[1], k & 4 ? -q[2] : q[2]));
   return points;
 }
 
@@ -758,7 +818,7 @@ function updateTargetRanges(metrics, range) {
 
   const homogInput = document.getElementById('targetHomog');
   homogInput.min = '1';
-  const cur = metrics ? (metrics.ppmBx + 2 * metrics.ppmTrans) : 100;
+  const cur = metrics ? metrics.ppmB : 100;
   const step = cur < 50 ? 1 : cur < 500 ? 10 : cur < 5000 ? 100 : 1000;
   homogInput.step = step.toString();
 }
@@ -904,16 +964,11 @@ function updateLatticeUI() {
   const symLabel = document.getElementById('symLockLabel');
   const symCheck = document.getElementById('symLock');
   if (symLabel && symCheck) {
-    if (mode === 'fibonacci') {
-      symLabel.textContent = `No symmetry (${N} DOF — per-magnet)`;
-      symCheck.disabled = true;
-      symLabel.style.opacity = '0.5';
-    } else {
-      const dof = symCheck.checked ? `${nOrbits} DOF` : `${N} DOF unlocked`;
-      symLabel.textContent = `Lock D₂ₕ symmetry (${dof})`;
-      symCheck.disabled = false;
-      symLabel.style.opacity = '1';
-    }
+    // All three lattices are exactly D₂ₕ (the Fibonacci one by mirroring).
+    const dof = symCheck.checked ? `${nOrbits} DOF` : `${N} DOF unlocked`;
+    symLabel.textContent = `Lock D₂ₕ symmetry (${dof})`;
+    symCheck.disabled = false;
+    symLabel.style.opacity = '1';
   }
 
   const info = document.getElementById('lattice-info');
@@ -934,7 +989,7 @@ function updateLatticeUI() {
         }
       }
       const minAngleDeg = Math.acos(Math.max(-1, Math.min(1, minCos))) * 180 / Math.PI;
-      info.textContent = `Fibonacci N=${savedFibN} → pole & YZ cut → ${N} magnets · min NN ≈ ${minAngleDeg.toFixed(1)}°`;
+      info.textContent = `Mirrored Fibonacci N=${8*Math.max(1,Math.round(savedFibN/8))} → pole cut → ${N} magnets, ${nOrbits} D₂ₕ orbits · min NN ≈ ${minAngleDeg.toFixed(1)}°`;
       if (fibN) fibN.disabled = false;
     }
   }
@@ -1142,23 +1197,33 @@ function validationDirections() {
 }
 const VALIDATION_DIRS = validationDirections();
 
-// Both ppmBx and ppmTrans are normalized by center |Bx(0,0,0)| so metrics are
-// invariant to radial sample weighting and match standard magnetometry practice.
+// values = flat [bx,by,bz] triples, the CENTRE first.
+//   ppmB      peak-to-peak of |B| relative to |B| at the centre — the quantity
+//             an NMR/MRI experiment sees, and the one the maps plot. This is
+//             the homogeneity figure used for targets and optimisation.
+//   ppmBx     peak-to-peak of Bx alone, relative to centre |Bx|   (reported)
+//   ppmTrans  max √(By²+Bz²) relative to centre |Bx|              (reported)
+// A transverse component of relative size ε changes |B| only by ε²/2, so the
+// former "ppmBx + 2·ppmTrans" figure was about twice the real |B| spread.
+// |B| is subharmonic: its maximum is on the boundary, and the 64 interior
+// validation points guard the (possibly interior) minimum.
 function metricsFromFlat(values) {
-  const cbx=values[0],cby=values[1],cbz=values[2],absBx=Math.abs(cbx),n=values.length/3;
-  let minBx=cbx,maxBx=cbx,maxTrans=0,sumBx=0;
+  const cbx=values[0],cby=values[1],cbz=values[2],absBx=Math.abs(cbx);
+  const cb=Math.sqrt(cbx*cbx+cby*cby+cbz*cbz);
+  let minBx=cbx,maxBx=cbx,minB=cb,maxB=cb,maxTrans=0;
   for(let i=0;i<values.length;i+=3) {
     const bx=values[i],by=values[i+1],bz=values[i+2];
     if(!Number.isFinite(bx)||!Number.isFinite(by)||!Number.isFinite(bz)) throw new Error('Non-finite field result.');
-    minBx=Math.min(minBx,bx);maxBx=Math.max(maxBx,bx);
-    maxTrans=Math.max(maxTrans,Math.sqrt(by*by+bz*bz));sumBx+=bx;
+    if(bx<minBx) minBx=bx; if(bx>maxBx) maxBx=bx;
+    const t2=by*by+bz*bz, b=Math.sqrt(bx*bx+t2);
+    if(b<minB) minB=b; if(b>maxB) maxB=b;
+    if(t2>maxTrans) maxTrans=t2;
   }
-  const meanBx=sumBx/n;
-  let variance=0;
-  for(let i=0;i<values.length;i+=3) variance+=(values[i]-meanBx)**2;
+  maxTrans=Math.sqrt(maxTrans);
   const ppmBx=absBx>1e-12?(maxBx-minBx)/absBx*1e6:1e12;
   const ppmTrans=absBx>1e-12?maxTrans/absBx*1e6:1e12;
-  return {bCenter:{bx:cbx,by:cby,bz:cbz,b:Math.hypot(cbx,cby,cbz)},absBx,minBx,maxBx,maxTrans,meanBx,stdBx:Math.sqrt(variance/n),ppmBx,ppmTrans};
+  const ppmB=cb>1e-12?(maxB-minB)/cb*1e6:1e12;
+  return {bCenter:{bx:cbx,by:cby,bz:cbz,b:cb},absBx,minBx,maxBx,minB,maxB,maxTrans,ppmB,ppmBx,ppmTrans};
 }
 function metricsFromFields(fields) {
   const values=new Float64Array(fields.length*3);
@@ -1171,7 +1236,7 @@ function computeMetrics(params, dirs = SAMPLE_DIRS, array = magnets) {
   return metricsFromFields(fields);
 }
 function candidateRank(metrics, params) {
-  const ppm=metrics.ppmBx+2*metrics.ppmTrans;
+  const ppm=metrics.ppmB;
   const violation=params.activeTarget==='homog'
     ? Math.max(0,(ppm-params.targetHomog)/params.targetHomog)
     : Math.max(0,(params.targetField-metrics.absBx)/Math.max(params.targetField,1e-12));
@@ -1188,7 +1253,7 @@ function computeScore(metrics, params) {
   const rank=candidateRank(metrics,params);
   if(!rank.feasible) return 1+rank.violation/(1+rank.violation);
   if(params.activeTarget==='homog') return 1/(1+metrics.absBx/Math.max(params.Br,1e-12));
-  const ppm=metrics.ppmBx+2*metrics.ppmTrans;
+  const ppm=metrics.ppmB;
   return ppm/(1e6+ppm);
 }
 
@@ -1206,12 +1271,12 @@ function evaluateField() {
   document.getElementById('sv-By').textContent = c.by.toExponential(2);
   document.getElementById('sv-Bz').textContent = c.bz.toExponential(2);
   document.getElementById('sv-Var').textContent =
-    `${metrics.ppmBx.toFixed(0)} ppm Bx · ${metrics.ppmTrans.toFixed(0)} ppm YZ`;
+    `${metrics.ppmB.toFixed(0)} ppm |B| · ${metrics.ppmTrans.toFixed(0)} ppm YZ`;
   document.getElementById('sv-Var').title = isVerified
-    ? `Validated at ${VALIDATION_DIRS.length} off-center points (normalized to center |Bx|)`
-    : `Estimated at ${SAMPLE_DIRS.length} boundary points; dense ${VALIDATION_DIRS.length}-point validation runs in SA and PDF reports`;
+    ? `|B| peak-to-peak / |B| centre, validated at ${VALIDATION_DIRS.length} off-center points. YZ = max transverse field / |Bx| centre.`
+    : `|B| peak-to-peak / |B| centre, estimated at ${SAMPLE_DIRS.length} boundary points; dense ${VALIDATION_DIRS.length}-point validation runs in SA and PDF reports. YZ = max transverse field / |Bx| centre.`;
 
-  const ppmTotal = metrics.ppmBx + 2 * metrics.ppmTrans;
+  const ppmTotal = metrics.ppmB;
   let status;
   if (params.activeTarget === 'homog') {
     const ok = ppmTotal <= params.targetHomog;
@@ -1238,7 +1303,116 @@ function evaluateField() {
       : '—';
   }
 
+  // A tolerance result only describes the configuration it was run on.
+  if (lastTolerance && !toleranceForCurrent()) {
+    lastTolerance = null;
+    const tolOut = document.getElementById('tol-result');
+    tolOut.style.color = 'var(--muted)'; tolOut.textContent = '— (configuration changed — run again)';
+  }
+
   return { metrics, score };
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TOLERANCE CHECK (Monte-Carlo)
+//
+//  The optimiser assumes identical, perfectly aligned magnets. Real ones spread
+//  by a few percent in Br and about a degree in magnetisation angle, which at
+//  the homogeneity levels reached here usually matters more than the last
+//  step of optimisation. This estimates the spread.
+//
+//  Model, per magnet and independent:
+//    · Br scaled by (1 + N(0, σ_Br))
+//    · the whole cylinder (body + moment) tilted about its own centre by
+//      N(0, σ_tilt) on each of two perpendicular axes
+//  The field is exactly linear in Br, and linearised in the tilt (derivatives
+//  by central difference), so a trial is a weighted sum of precomputed tables.
+//  Not modelled: position errors, μr ≠ 1, non-uniform magnetisation.
+// ═══════════════════════════════════════════════════════════════
+let lastTolerance = null;
+function toleranceForCurrent() { return lastTolerance && lastTolerance.key === configurationKey() ? lastTolerance : null; }
+
+function runToleranceCheck() {
+  if (exportRunning || optRunning || !validInputs(true)) return;
+  const sBr = Number(document.getElementById('tolBr').value);
+  const sAng = Number(document.getElementById('tolAng').value);
+  const nT = Number(document.getElementById('tolN').value);
+  if (!(sBr >= 0 && sBr <= 20) || !(sAng >= 0 && sAng <= 10) || !Number.isInteger(nT) || nT < 10 || nT > 5000) {
+    showTooltip('Tolerance check: Br σ must be 0–20 %, tilt σ 0–10°, trials an integer from 10 to 5000', 7000);
+    return;
+  }
+  const out = document.getElementById('tol-result');
+  out.style.color = 'var(--muted)'; out.textContent = 'computing…';
+  setTimeout(() => {
+    try {
+      const res = toleranceStatistics(getParams(), magnets, sBr / 100, sAng * Math.PI / 180, nT);
+      const f0 = v => v.toFixed(0);
+      const line1 = `nominal ${f0(res.nominal)} ppm → median ${f0(res.median)} · 95 % ≤ ${f0(res.p95)} ppm |B|`;
+      const line2 = `centre |B| ±${(res.bStd * 100).toFixed(2)} % (1σ) · field tilt ≤ ${res.tilt95.toFixed(2)}° (95 %)`;
+      out.innerHTML = line1 + '<br>' + line2 + `<br><span style="color:var(--label)">${nT} trials · Br σ ${sBr} % · tilt σ ${sAng}° · ${SAMPLE_DIRS.length} surface points</span>`;
+      out.style.color = 'var(--accent2)';
+      lastTolerance = { key: configurationKey(), ...res,
+        pdfLine: `Tolerance check (${nT} trials, Br sigma ${sBr} %, tilt sigma ${sAng} deg per axis): |B| p-p nominal ${f0(res.nominal)} ppm, median ${f0(res.median)} ppm, 95 % <= ${f0(res.p95)} ppm; centre |B| +/-${(res.bStd * 100).toFixed(2)} % (1 sigma)` };
+    } catch (err) {
+      console.error(err);
+      out.style.color = 'var(--accent3)'; out.textContent = 'Tolerance check failed: ' + err.message;
+    }
+  }, 30);
+}
+
+// Pure function (no DOM) so it can be tested on its own.
+function toleranceStatistics(p, array, sigBr, sigTilt, trials, seed = 20260725) {
+  const pts = [[0, 0, 0]];
+  for (const { r, d } of SAMPLE_DIRS) pts.push([d[0]*p.tr*r, d[1]*p.tr*r, d[2]*p.tr*r]);
+  const NP = pts.length, stride = NP * 3, N = array.length;
+  const a = p.diam / 2, hl = p.len / 2, DELTA = 1e-3;
+  const B0 = new Float64Array(N * stride), D1 = new Float64Array(N * stride), D2 = new Float64Array(N * stride);
+  const fill = (dst, base, sign, cx, cy, cz, mx, my, mz) => {
+    for (let k = 0; k < NP; k++) {
+      const b = cylinderField(pts[k][0], pts[k][1], pts[k][2], cx, cy, cz, mx, my, mz, a, hl, p.Br);
+      dst[base + k*3] += sign * b.Bx; dst[base + k*3 + 1] += sign * b.By; dst[base + k*3 + 2] += sign * b.Bz;
+    }
+  };
+  for (let i = 0; i < N; i++) {
+    const mag = array[i], m = [mag.mu.x, mag.mu.y, mag.mu.z];
+    const dist = p.R + mag.offset + hl;
+    const cx = mag.dir.x*dist, cy = mag.dir.y*dist, cz = mag.dir.z*dist, base = i * stride;
+    fill(B0, base, 1, cx, cy, cz, m[0], m[1], m[2]);
+    if (sigTilt > 0) {
+      const e1 = perpTo(m);
+      const e2 = [m[1]*e1[2] - m[2]*e1[1], m[2]*e1[0] - m[0]*e1[2], m[0]*e1[1] - m[1]*e1[0]];
+      const c = Math.cos(DELTA), s = Math.sin(DELTA);
+      for (const [e, D] of [[e1, D1], [e2, D2]]) for (const sg of [1, -1])
+        fill(D, base, sg / (2 * DELTA), cx, cy, cz, m[0]*c + sg*e[0]*s, m[1]*c + sg*e[1]*s, m[2]*c + sg*e[2]*s);
+    }
+  }
+  let st = seed >>> 0;
+  const uni = () => { st = (st * 1664525 + 1013904223) >>> 0; return (st + 0.5) / 4294967296; };
+  const gauss = () => Math.sqrt(-2 * Math.log(uni())) * Math.cos(2 * Math.PI * uni());
+  const tot = new Float64Array(stride);
+  const evalTrial = (perturbed) => {
+    tot.fill(0);
+    for (let i = 0; i < N; i++) {
+      const sc = perturbed ? 1 + sigBr * gauss() : 1;
+      const t1 = perturbed ? sigTilt * gauss() : 0, t2 = perturbed ? sigTilt * gauss() : 0;
+      const base = i * stride;
+      for (let j = 0; j < stride; j++) tot[j] += sc * (B0[base + j] + t1 * D1[base + j] + t2 * D2[base + j]);
+    }
+    return metricsFromFlat(tot);
+  };
+  const nom = evalTrial(false);
+  const ppm = [], tilt = []; let sb = 0, sb2 = 0;
+  for (let t = 0; t < trials; t++) {
+    const m = evalTrial(true);
+    ppm.push(m.ppmB);
+    const rel = m.bCenter.b / nom.bCenter.b - 1; sb += rel; sb2 += rel * rel;
+    tilt.push(Math.atan2(Math.hypot(m.bCenter.by, m.bCenter.bz), Math.abs(m.bCenter.bx)) * 180 / Math.PI);
+  }
+  ppm.sort((x, y) => x - y); tilt.sort((x, y) => x - y);
+  const q = (arr, f) => arr[Math.min(arr.length - 1, Math.floor(f * arr.length))];
+  const mean = sb / trials;
+  return { nominal: nom.ppmB, median: q(ppm, 0.5), p95: q(ppm, 0.95), tilt95: q(tilt, 0.95),
+           bStd: Math.sqrt(Math.max(0, sb2 / trials - mean * mean)) };
 }
 
 let _evalTimer = null;
@@ -1532,13 +1706,17 @@ async function startOptimization() {
   const saBtn = document.getElementById('btn-opt');
   if (saBtn.disabled) return;
 
+  const seedText=document.getElementById('optSeed').value.trim();
+  if(seedText!=='' && !(Number.isInteger(Number(seedText)) && Number(seedText)>=0 && Number(seedText)<=4294967295)) {
+    showTooltip('Invalid optimizer setting: seed must be blank or an integer from 0 to 4294967295',6000);return;
+  }
   for(const [id,min,max,integer] of [['optIters',1,10000000,true],['optRestarts',1,500,true],['optNudge',0.001,10000,false]]) {
     const v=Number(document.getElementById(id).value);
     if(!Number.isFinite(v)||v<min||v>max||(integer&&!Number.isInteger(v))) {
       showTooltip('Invalid optimizer setting: '+id+' (allowed '+min+' to '+max+')',6000);return;
     }
   }
-  if(document.getElementById('symLock').checked && currentLattice()!=='fibonacci') {
+  if(document.getElementById('symLock').checked) {
     for(const group of orbits) {
       const off=group.reduce((sum,i)=>sum+magnets[i].offset,0)/group.length;
       group.forEach(i=>magnets[i].offset=off);
@@ -1576,7 +1754,7 @@ async function startOptimization() {
     iters: Math.max(1, parseInt(document.getElementById('optIters').value) || 10000),
     maxNudge: Math.max(1e-3, parseFloat(document.getElementById('optNudge').value) || 1),
     restarts: Math.max(1, parseInt(document.getElementById('optRestarts').value) || 1),
-    symLock: document.getElementById('symLock').checked && currentLattice() !== 'fibonacci'
+    symLock: document.getElementById('symLock').checked
   };
 
   const initVerified = verifyConfiguration(params);
@@ -1586,6 +1764,11 @@ async function startOptimization() {
   document.getElementById('os-score').textContent = `Score: ${globalBestScore.toFixed(4)}`;
 
   const numThreads = Math.min(navigator.hardwareConcurrency || 4, 6);
+  // One base seed per run; worker i derives its own stream from it. Recorded so
+  // a result can be reproduced (same start, settings and thread count).
+  const baseSeed = seedText!=='' ? Number(seedText) : ((Date.now() ^ Math.floor(Math.random()*4294967296)) >>> 0);
+  saRunInfo = { seed: baseSeed, threads: numThreads, iters: params.iters, restarts: params.restarts,
+                maxNudge: params.maxNudge, symLock: params.symLock };
   let completedThreads = 0;
   let totalProgress = new Array(numThreads).fill(0);
   let lastPaint = 0;
@@ -1676,7 +1859,7 @@ async function startOptimization() {
       magnets: magnetSnapshot,
       orbits: orbits,
       neighbours: neighbours,
-      params: { ...params, threadIndex: i, tempMultiplier, seed: (Date.now() ^ ((i + 1) * 2654435761)) >>> 0 }
+      params: { ...params, threadIndex: i, tempMultiplier, seed: (baseSeed ^ ((i + 1) * 2654435761)) >>> 0 }
     };
     if(i===0) { worker.postMessage(worker._startPayload);worker._startPayload=null; }
   }
@@ -1690,7 +1873,15 @@ async function startOptimization() {
   }
 }
 
+let saRunInfo = null;       // settings + seed of the run in progress
+let lastSAInfo = null;      // same, for the last finished run, tagged with its offsets
+const offsetsKey = () => JSON.stringify([currentLattice(), magnets.map(m => m.offset)]);
+// The recorded run only describes the configuration it produced.
+function saInfoForCurrent() { return lastSAInfo && lastSAInfo.offsets === offsetsKey() ? lastSAInfo : null; }
+const saInfoText = () => `seed ${lastSAInfo.seed}, ${lastSAInfo.threads} threads, ${lastSAInfo.iters} iterations x ${lastSAInfo.restarts} restarts, max nudge ${lastSAInfo.maxNudge} mm, D2h lock ${lastSAInfo.symLock ? 'on' : 'off'}${lastSAInfo.stopped ? ' (stopped early: not reproducible from the seed)' : ''}`;
+
 function stopOptimization() {
+  if (saRunInfo) saRunInfo.stopped = true;   // an interrupted run is not reproducible from its seed
   releaseWorkers();
   finalizeOptimization();
 }
@@ -1720,6 +1911,8 @@ function finalizeOptimization() {
   document.getElementById('btn-opt').onclick = startOptimization;
 
   applyMinOffsetClamp({ levelUp: false });
+  lastSAInfo = (saRunInfo && !saFailed) ? { ...saRunInfo, offsets: offsetsKey() } : null;
+  saRunInfo = null;
   updateLatticeUI();
   let result;
   try { verifyConfiguration(); result = evaluateField(); }
@@ -1742,7 +1935,7 @@ function finalizeOptimization() {
     return;
   }
   const params2 = getParams();
-  const ppmTotal = metrics.ppmBx + 2 * metrics.ppmTrans;
+  const ppmTotal = metrics.ppmB;
   let cstr;
   if (params2.activeTarget === 'homog') {
     const ok = ppmTotal <= params2.targetHomog;
@@ -1754,7 +1947,8 @@ function finalizeOptimization() {
   const resultMsg =
     `<b style="color:var(--accent)">SA FINISHED · ${VALIDATION_DIRS.length}-point validation</b><br>` +
     `|Bx| center = ${Math.abs(metrics.bCenter.bx).toFixed(4)} T · |B| = ${metrics.bCenter.b.toFixed(4)} T<br>` +
-    `Bx peak-to-peak = ${metrics.ppmBx.toFixed(0)} ppm · transverse leak = ${metrics.ppmTrans.toFixed(0)} ppm<br>` +
+    `|B| peak-to-peak = ${metrics.ppmB.toFixed(0)} ppm · Bx alone = ${metrics.ppmBx.toFixed(0)} ppm · transverse = ${metrics.ppmTrans.toFixed(0)} ppm<br>` +
+    (lastSAInfo ? `seed ${lastSAInfo.seed} · ${lastSAInfo.threads} threads${lastSAInfo.stopped ? ' · stopped early' : ''}<br>` : '') +
     cstr;
   showTooltip(resultMsg, 60000);
 }
@@ -2121,9 +2315,9 @@ function createOptimizationWorker() {
         // If 154-pt search met searchParams.targetHomog but 698-pt validation slightly exceeded params.targetHomog,
         // tighten searchParams.targetHomog proportionally and run a fast corrective polish.
         if (params.activeTarget === 'homog') {
-          const vPpm = verified.ppmBx + 2 * verified.ppmTrans;
+          const vPpm = verified.ppmB;
           const sMetrics = metricsFromFlat(totalB);
-          const sPpm = sMetrics.ppmBx + 2 * sMetrics.ppmTrans;
+          const sPpm = sMetrics.ppmB;
           if (vPpm > params.targetHomog && sPpm <= searchParams.targetHomog * 1.01 && vPpm > 0) {
             searchParams = { ...params, targetHomog: Math.max(1e-6, params.targetHomog * (sPpm / vPpm) * 0.992) };
             sc = polish(Math.min(12, polishSweeps));
@@ -2850,12 +3044,12 @@ async function exportPDF() {
 
     doc.setFontSize(10);
     doc.setTextColor(100);
-    writeWrapped(`Program: Mandhala Simulator v2.9 (${window.location.href})`);
+    writeWrapped(`Program: Mandhala Simulator v2.10 (${window.location.href})`);
     writeWrapped(`Generated: ${timestampText}`);
     const latticeMode = currentLattice();
     let structDesc;
     if (latticeMode === 'fibonacci') {
-      structDesc = `Fibonacci sphere N=${savedFibN}, |z| >= 0.9 caps and |x| <= 1e-3 YZ-plane sites removed -> ${magnets.length} dipoles`;
+      structDesc = `Mirrored (D2h) Fibonacci sphere N=${8*Math.max(1,Math.round(savedFibN/8))}, |z| >= 0.9 caps removed -> ${magnets.length} dipoles`;
     } else if (latticeMode === 'c60') {
       structDesc = `C60 Mandhala, |z| >= 0.8 hexagonal caps removed -> ${magnets.length} dipoles`;
     } else {
@@ -2869,10 +3063,10 @@ async function exportPDF() {
     doc.setFontSize(10);
     const p = getParams();
     const { a: pocketR, aLip } = holderBoreRadii(p);
-    const symLocked = document.getElementById('symLock').checked && latticeMode !== 'fibonacci';
+    const symLocked = document.getElementById('symLock').checked;
     const dofDesc = symLocked
       ? `${orbits.length} D2h symmetry orbits (locked)`
-      : `${magnets.length} independent dipoles (${latticeMode === 'fibonacci' ? 'aperiodic' : 'symmetry unlocked'})`;
+      : `${magnets.length} independent dipoles (symmetry unlocked)`;
     [
       `Inner radius: ${p.R} mm    Outer radius: ${p.R_outer} mm    Test radius: ${p.tr} mm`,
       `Cylinder diameter: ${p.diam} mm    Length: ${p.len} mm    Min gap: ${p.gap} mm`,
@@ -2880,18 +3074,20 @@ async function exportPDF() {
       `Holder stepped bores: pocket dia ${(2*pocketR).toFixed(2)} mm (clearance ${p.holeClr} mm/side), inner lip dia ${(2*aLip).toFixed(2)} mm`,
       `Z access channel: ${p.zBore > 0 ? 'dia ' + (2*p.zBore).toFixed(2) + ' mm along Z (limit ' + maxZBoreRadius(p).toFixed(2) + ' mm radius)' : 'none'}`,
       `Optimization mode: ${p.activeTarget === 'homog' ? `homogeneity <= ${p.targetHomog.toFixed(0)} ppm (max |Bx|)` : `|Bx| >= ${p.targetField.toFixed(3)} T (min ppm)`}`,
-      `Optimization DOF: ${dofDesc}`
+      `Optimization DOF: ${dofDesc}`,
+      ...(saInfoForCurrent() ? [`Last SA run: ${saInfoText()}`] : []),
+      ...(toleranceForCurrent() ? [toleranceForCurrent().pdfLine] : [])
     ].forEach(t => writeWrapped(`* ${t}`, 4, 5));
     y += 3;
 
     doc.setFontSize(12); writeWrapped(`2. Computed Field (center & ${VALIDATION_DIRS.length} volume samples)`, 0, 6);
     doc.setFontSize(10);
     const m = verifyConfiguration(p);
-    const ppmTotal = m.ppmBx + 2 * m.ppmTrans;
+    const ppmTotal = m.ppmB;
     let constraintLine;
     if (p.activeTarget === 'homog') {
       const ok = ppmTotal <= p.targetHomog;
-      constraintLine = `Constraint (homogeneity <= ${p.targetHomog.toFixed(0)} ppm): ${ok ? 'SATISFIED' : 'NOT MET'} - achieved ${ppmTotal.toFixed(0)} ppm total`;
+      constraintLine = `Constraint (homogeneity <= ${p.targetHomog.toFixed(0)} ppm): ${ok ? 'SATISFIED' : 'NOT MET'} - achieved ${ppmTotal.toFixed(0)} ppm |B| peak-to-peak`;
     } else {
       const absBx = Math.abs(m.bCenter.bx);
       const ok = absBx >= p.targetField;
@@ -2900,9 +3096,9 @@ async function exportPDF() {
     [
       `|B| at center: ${m.bCenter.b.toFixed(4)} T`,
       `Bx = ${m.bCenter.bx.toFixed(4)} T    By = ${m.bCenter.by.toExponential(2)} T    Bz = ${m.bCenter.bz.toExponential(2)} T`,
-      `Sampled Bx peak-to-peak (relative to |Bx| center): ${m.ppmBx.toFixed(1)} ppm`,
-      `Transverse leak (max |Byz| / |Bx| center): ${m.ppmTrans.toFixed(1)} ppm`,
-      `Combined homogeneity metric (ppmBx + 2*ppmTrans): ${ppmTotal.toFixed(1)} ppm`,
+      `Homogeneity = sampled |B| peak-to-peak / |B| center: ${m.ppmB.toFixed(1)} ppm`,
+      `Bx alone, peak-to-peak (relative to |Bx| center): ${m.ppmBx.toFixed(1)} ppm`,
+      `Transverse field (max |Byz| / |Bx| center; enters |B| at second order only): ${m.ppmTrans.toFixed(1)} ppm`,
       constraintLine
     ].forEach(t => writeWrapped(`* ${t}`, 4, 5));
 
@@ -3020,12 +3216,13 @@ function exportCSV() {
   const modeLabel = currentLattice();
 
   const lines = [];
-  lines.push(`# Mandhala magnet placement · v2.9 · generated ${new Date().toISOString()}`);
+  lines.push(`# Mandhala magnet placement · v2.10 · generated ${new Date().toISOString()}`);
   lines.push(`# Lattice: ${modeLabel} · ${magnets.length} dipoles · ${orbits.length} D2h orbits`);
   lines.push(`# Geometry: R=${p.R}mm, R_outer=${p.R_outer}mm, test_R=${p.tr}mm`);
   lines.push(`# Cylinder: diam=${p.diam}mm, length=${p.len}mm, gap=${p.gap}mm, Br=${p.Br}T`);
   lines.push(`# Holder stepped bore: pocket_diam=${(2*pocketR).toFixed(3)}mm (clearance ${p.holeClr}mm/side), inner_lip_diam=${(2*aLip).toFixed(3)}mm, seat at r_inner_mm`);
   lines.push(`# Z access channel: ${p.zBore > 0 ? 'diam=' + (2*p.zBore).toFixed(3) + 'mm along Z' : 'none'}`);
+  if (saInfoForCurrent()) lines.push(`# SA run: ${saInfoText()}`);
   lines.push(`# Units: positions/depths in millimetres, angles in degrees, directions unitless`);
   lines.push(`# Coordinate system: right-handed, +X is field direction, +Z is bore axis`);
 
@@ -3099,10 +3296,11 @@ function stepNum(x) {
 }
 
 function stepHeader(desc, filename) {
+  filename = String(filename).replace(/[^A-Za-z0-9._-]/g, '_');   // Part 21 strings: keep to plain ASCII
   return `ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('${desc}'),'2;1');
-FILE_NAME('${filename}','${new Date().toISOString()}',('Mandhala Simulator v2.9'),('Univ Paris-Saclay'),'','','');
+FILE_NAME('${filename}','${new Date().toISOString()}',('Mandhala Simulator v2.10'),('Univ Paris-Saclay'),'','','');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
 ENDSEC;
 DATA;
@@ -3238,7 +3436,7 @@ function emitSphereCircleLoops(w, u, h, r, Rs, dAx, phi0) {
 }
 
 // holes: [{ dir:[ux,uy,uz], radius:a, lipRadius?:aLip, seatR?:number, label:string }]
-function buildHolderStepFile(R_in, R_out, holes) {
+function buildHolderStepFile(R_in, R_out, holes, filename = 'holder.step') {
   const w = stepWriter(100);
   const { raw, pt, dir, ax2 } = w;
 
@@ -3323,12 +3521,12 @@ function buildHolderStepFile(R_in, R_out, holes) {
 
   const bodyEnd = w.lines.length;
   const tail = stepProductTailFrom(w, bodyEnd, [brep], 'MANDHALA_HOLDER', 'Spherical holder with stepped radial magnet seats');
-  return stepHeader('Mandhala holder shell with stepped radial bores', 'holder.step')
+  return stepHeader('Mandhala holder shell with stepped radial bores', filename)
        + w.lines.slice(0, bodyEnd).join('\n') + '\n' + tail
        + 'ENDSEC;\nEND-ISO-10303-21;\n';
 }
 
-function buildMagnetsStepFile(cylinders) {
+function buildMagnetsStepFile(cylinders, filename = 'magnets.step') {
   const w = stepWriter(100);
   const { raw, pt, dir, ax2 } = w;
   const brepIds = [];
@@ -3379,7 +3577,7 @@ function buildMagnetsStepFile(cylinders) {
 
   const bodyEnd = w.lines.length;
   const tail = stepProductTailFrom(w, bodyEnd, brepIds, 'MANDHALA_MAGNETS', 'Radial dipole set');
-  return stepHeader('Mandhala dipole cylinders', 'magnets.step')
+  return stepHeader('Mandhala dipole cylinders', filename)
        + w.lines.slice(0, bodyEnd).join('\n') + '\n' + tail
        + 'ENDSEC;\nEND-ISO-10303-21;\n';
 }
@@ -3391,6 +3589,8 @@ function stepProductTailFrom(w, mark, brepIds, prodName, prodDesc) {
   const pdf  = raw(`PRODUCT_DEFINITION_FORMATION('','',#${prod})`);
   const pdef = raw(`PRODUCT_DEFINITION('','',#${pdf},#5)`);
   const pds  = raw(`PRODUCT_DEFINITION_SHAPE('','',#${pdef})`);
+  // Expected by AP214 readers that sort products into parts/assemblies.
+  raw(`PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#${prod}))`);
   const items = [apWorld, ...brepIds].map(i => '#' + i).join(',');
   const sr = raw(`ADVANCED_BREP_SHAPE_REPRESENTATION('',(${items}),#10)`);
   raw(`SHAPE_DEFINITION_REPRESENTATION(#${pds},#${sr})`);
@@ -3422,9 +3622,10 @@ function exportSTEPHolder() {
     holes.push({ dir: [0, 0, -1], radius: p.zBore, label: 'z_access_bottom' });
   }
 
-  const step = buildHolderStepFile(p.R, p.R_outer, holes);
   const nowIso = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  downloadBlob(step, 'application/step', `Mandhala_holder_${currentLattice()}_${nowIso}.step`);
+  const fileName = `Mandhala_holder_${currentLattice()}_${nowIso}.step`;
+  const step = buildHolderStepFile(p.R, p.R_outer, holes, fileName);
+  downloadBlob(step, 'application/step', fileName);
   showTooltip(
     `<b style="color:var(--accent)">STEP holder exported</b><br>` +
     `shell R ${p.R.toFixed(1)} → ${p.R_outer.toFixed(1)} mm · ${magnets.length} stepped pockets Ø${(2*a).toFixed(2)} mm (inner lip Ø${(2*aLip).toFixed(2)} mm)` +
@@ -3453,9 +3654,10 @@ function exportSTEPMagnets() {
       length: p.len
     };
   });
-  const step = buildMagnetsStepFile(cylinders);
   const nowIso = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  downloadBlob(step, 'application/step', `Mandhala_magnets_${currentLattice()}_${nowIso}.step`);
+  const fileName = `Mandhala_magnets_${currentLattice()}_${nowIso}.step`;
+  const step = buildMagnetsStepFile(cylinders, fileName);
+  downloadBlob(step, 'application/step', fileName);
   showTooltip(`STEP exported: ${magnets.length} cylinders`, 3000);
 }
 
@@ -3475,8 +3677,8 @@ function buildDefaultTooltip() {
   const N = magnets.length;
   let label, symNote;
   if (mode === 'fibonacci') {
-    label = `${N} dipoles on Fibonacci sphere (Z-poles & YZ cut, bore ‖ Z)`;
-    symNote = 'No exact symmetry · SA drives By, Bz toward 0';
+    label = `${N} dipoles on mirrored Fibonacci sphere (Z-poles cut, bore ‖ Z)`;
+    symNote = 'D₂ₕ symmetry · By = Bz = 0 by construction';
   } else if (mode === 'c60') {
     label = `${N} dipoles on C60 Mandhala (2 hexagonal caps removed, bore ‖ Z)`;
     symNote = 'D₂ₕ symmetry · By = Bz = 0 by construction';

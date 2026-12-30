@@ -83,15 +83,17 @@ Compared to a commercial Halbach cylinder (typically €1k–10k, with a hard co
 ### Physics-Based Simulation
 Uses an exact 3D Biot–Savart surface-current engine: each finite cylindrical magnet of remanence $B_r$ is modeled by its continuous azimuthal surface current sheet $K = B_r / \mu_0$, integrated along the cylinder axis via **adaptive 8-point Gauss–Legendre quadrature** with geometrically graded panels near the current sheet, complete elliptic integrals $K(m), E(m)$ (AGM), and a 6th-order near-axis power series to avoid catastrophic cancellation.
 
-The UI reports $|B|$, $B_x$, $B_y$, $B_z$ at the center, and two dimensionless homogeneity metrics in **parts per million (ppm)** over the spherical test volume, both normalized to center $|B_x(0,0,0)|$:
-- **Bx peak-to-peak (`ppm Bx`)** — $(B_{x,\max} - B_{x,\min}) / |B_x(0)| \times 10^6$
-- **YZ transverse leak (`ppm YZ`)** — $\max \sqrt{B_y^2+B_z^2} / |B_x(0)| \times 10^6$
+The UI reports $|B|$, $B_x$, $B_y$, $B_z$ at the center, and two dimensionless figures in **parts per million (ppm)** over the spherical test volume:
+- **Homogeneity (`ppm |B|`)** — $(|B|_{\max} - |B|_{\min}) / |B(0)| \times 10^6$. This is the quantity the optimizer targets and the one the maps plot.
+- **YZ transverse leak (`ppm YZ`)** — $\max \sqrt{B_y^2+B_z^2} / |B_x(0)| \times 10^6$. Reported only: a transverse component of relative size $\varepsilon$ changes $|B|$ by $\varepsilon^2/2$.
+
+A **tolerance check** (Monte-Carlo) estimates how the homogeneity degrades when each magnet has a random remanence error and a random tilt.
 
 ### Lattices and Configuration
 The simulator supports three spherical distributions, automatically removing polar caps to form the Z-axis bore and YZ-plane ($x = 0$) sites where the hemispheric radial polarity flips:
 - **C60 Mandhala (48 dipoles, 7 $D_{2h}$ orbits):** Derived from the $C_{60}$ (truncated icosahedron) vertices. Removing the two hexagonal caps ($|z| \ge 0.8$) leaves 48 dipoles with full $D_{2h}$ symmetry, ensuring $B_y = B_z = 0$ at the center by construction.
 - **Lebedev-110 (`ld0110`, 90 dipoles, 14 $D_{2h}$ orbits):** Exact degree-17 octahedral quadrature grid ($A_1 + A_3 + 3B + C = 110$ nodes). Removing polar caps ($|z| \ge 0.9$) and YZ-plane sites ($|x| \le 10^{-3}$) leaves 90 dipoles in 14 symmetry orbits for high-order multipole suppression.
-- **Fibonacci Sphere (Tunable $N = 20\dots 400$):** Golden-angle spiral providing a quasi-uniform, aperiodic angular distribution to spread ("whiten") harmonic errors across multipole orders.
+- **Mirrored Fibonacci Sphere (Tunable $N = 20\dots 400$):** One octant is seeded from a golden-angle spiral, relaxed by mutual repulsion, and reflected through the three coordinate planes. It is quasi-uniform with no rotational symmetry, which spreads ("whitens") harmonic errors across multipole orders, but keeps the $D_{2h}$ mirror symmetry so that $B_y = B_z = 0$ at the center by construction. $N$ is rounded to a multiple of 8.
 
 User-adjustable parameters include inner/outer shell radii, test volume radius, magnet diameter and length, minimum physical magnet gap, holder bore clearance, an optional **Z-axis access bore** (automatically bounded against magnet pockets), and remanence ($B_r$). Close dipole pairs are automatically offset outward via per-magnet minimum offset bounds so irregular or dense lattices remain collision-free.
 
@@ -103,9 +105,9 @@ User-adjustable parameters include inner/outer shell radii, test volume radius, 
 
 ### Optimization (Simulated Annealing)
 Parallel multi-threaded simulated annealing in Web Workers optimizes the radial offsets of the dipoles:
-- **Constrained Targets:** Two coupled inputs — **Max inhomogeneity (ppm)** ($\text{ppm}_{Bx} + 2\,\text{ppm}_{YZ}$) and **Min Field $|B_x|$ (T)** — where the last edited box serves as the hard constraint and the other becomes the optimization objective.
+- **Constrained Targets:** Two coupled inputs — **Max inhomogeneity (ppm)** (peak-to-peak of $|B|$) and **Min Field $|B_x|$ (T)** — where the last edited box serves as the hard constraint and the other becomes the optimization objective.
 - **Tabulated Search & Dense Validation:** Exploiting the Harmonic Maximum Principle ($\nabla^2 \vec{B} = 0$ inside the source-free bore), the workers tabulate each symmetry group's field on 154 boundary points using 4-point cubic Lagrange interpolation, refine each restart with coordinate golden-section polish, and validate finalists by direct Biot–Savart integration on **698 independent volume/boundary points**.
-- **Symmetry Locking:** For $D_{2h}$-symmetric lattices (C60, Lebedev-110), locking symmetry groups mirror-equivalent dipoles into orbits (7 or 14 DOF), preserving exact cancellation of $B_y, B_z$ at the center; unlocking optimizes every dipole independently.
+- **Symmetry Locking:** All three lattices are $D_{2h}$-symmetric; locking symmetry groups mirror-equivalent dipoles into orbits (7 or 14 DOF, about $N/8$ for Fibonacci), preserving exact cancellation of $B_y, B_z$ at the center; unlocking optimizes every dipole independently.
 
 ### Export (PDF, CSV, STEP)
 - **PDF Report:** Generates a multi-page report with simulation parameters, 698-point validated field statistics, multi-angle 3D renders, offscreen-rendered XY/XZ/YZ heatmaps, the two-panel Z-bore profile, the Schlegel diagram, and a complete **Dipole Table**.
@@ -128,7 +130,7 @@ In the $C_{60}$ Mandhala setup, 48 dipoles are placed on an $I_h$ lattice. The m
 Lebedev grids are designed to integrate polynomials on the surface of a sphere with high precision. By placing magnets at Lebedev points and allowing the SA algorithm to weight their "strengths" (by varying their radial distance), we actively decrease specific multipole moments. The Mandhala simulator now implements the Lebedev-110 solid as a base structure for this exact reason.
 
 ### 3. The Case for Fibonacci Spheres
-A Fibonacci Lattice on a sphere breaks discrete rotational symmetry entirely. 
+A Fibonacci Lattice on a sphere breaks discrete rotational symmetry entirely. (The simulator keeps only the three mirror planes, which are needed for $B_y = B_z = 0$ at the center.) 
 * **Spectral Whitening:** By breaking symmetry, the harmonic distortion is "spread" across the entire spectrum. Instead of massive, specific-order distortions, the error is distributed into many tiny, negligible errors across all orders. This is now fully testable in the simulator.
 
 ### 4. Practical Implementation
