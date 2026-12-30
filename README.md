@@ -69,7 +69,7 @@ The global field at any evaluation point is the linear superposition of the cont
 
 ## C. Exports
 * **PDF report** — parameters, computed stats, 3D render, 2D heatmaps and, if present, the collision warning in a single compressed document.
-* **STEP (AP214)** — pure-JavaScript STEP writer emitting `MANIFOLD_SOLID_BREP` entities for every magnet (hidden or not) and the holder, as bodies of a single part. Cylinders are built from two circular `ADVANCED_FACE` caps and a lateral `CYLINDRICAL_SURFACE`; cuboids are six planar faces; the holder is a tube centred on $z=0$ with one open-top rectangular pocket per magnet (magnet envelope plus clearance); stacked magnets with the same footprint share one deeper pocket. Export is refused while magnets collide, pockets overlap, or the holder is too thin. The file opens directly in FreeCAD, SolidWorks, and Fusion 360.
+* **STEP (AP214)** — pure-JavaScript STEP writer emitting `MANIFOLD_SOLID_BREP` entities for every magnet (hidden or not) and the holder. The file is an assembly (`HalbachArray`) in which each magnet (`Ring1_Magnet1`, …) and the `Holder` is a separate named part, already placed in world coordinates. Cylinders are built from two circular `ADVANCED_FACE` caps and a lateral `CYLINDRICAL_SURFACE`; cuboids are six planar faces; the holder is a tube centred on $z=0$ with one open-top rectangular pocket per magnet (magnet envelope plus clearance); stacked magnets with the same footprint share one deeper pocket. Export is refused while magnets collide, pockets overlap, or the holder is too thin. The file opens directly in FreeCAD, SolidWorks, and Fusion 360.
 
 ---
 

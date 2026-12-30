@@ -2627,7 +2627,7 @@ function updateHelperTooltip(colInfo) {
     const appProtoDef = nextId(); emit(appProtoDef, `APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#${appContext})`);
 
     const prodContext = nextId(); emit(prodContext, `PRODUCT_CONTEXT('',#${appContext},'mechanical')`);
-    const prod = nextId(); emit(prod, `PRODUCT('HalbachArray','HalbachArray','',(#${prodContext}))`);
+    const prod = nextId(); emit(prod, `PRODUCT('HalbachArray','HalbachArray','Halbach ring assembly',(#${prodContext}))`);
     const prodDefForm = nextId(); emit(prodDefForm, `PRODUCT_DEFINITION_FORMATION('','',#${prod})`);
     const prodDefCtx = nextId(); emit(prodDefCtx, `PRODUCT_DEFINITION_CONTEXT('part definition',#${appContext},'design')`);
     const prodDef = nextId(); emit(prodDef, `PRODUCT_DEFINITION('design','',#${prodDefForm},#${prodDefCtx})`);
@@ -2711,11 +2711,39 @@ function updateHelperTooltip(colInfo) {
     }
 
     // --- Shape representation referencing all solids and the world axis ---
-    const shapeRepItems = [apWorld, ...solids];
-    const shapeRep = nextId();
-    emit(shapeRep, `ADVANCED_BREP_SHAPE_REPRESENTATION('',(${shapeRepItems.map(x=>'#'+x).join(',')}),#${ctxGeom})`);
+    // --- Assembly structure: every magnet and the holder is its own part ---
+    // The solids are already written in world coordinates, so each component is
+    // placed in the assembly with an identity transformation.
+    const solidNames = [];
+    rings.forEach((ring, rIdx) => { for (let i = 0; i < ring.nPoles; i++) solidNames.push(`Ring${rIdx+1}_Magnet${i+1}`); });
+    solidNames.push('Holder');
+
+    const asmRep = nextId();
+    emit(asmRep, `SHAPE_REPRESENTATION('HalbachArray',(#${apWorld}),#${ctxGeom})`);
     const shapeDefRep = nextId();
-    emit(shapeDefRep, `SHAPE_DEFINITION_REPRESENTATION(#${prodDefShape},#${shapeRep})`);
+    emit(shapeDefRep, `SHAPE_DEFINITION_REPRESENTATION(#${prodDefShape},#${asmRep})`);
+
+    const partProducts = [];
+    solids.forEach((solid, n) => {
+      const name = solidNames[n];
+      const cProd = nextId(); emit(cProd, `PRODUCT('${name}','${name}','',(#${prodContext}))`);
+      const cForm = nextId(); emit(cForm, `PRODUCT_DEFINITION_FORMATION('','',#${cProd})`);
+      const cDef = nextId(); emit(cDef, `PRODUCT_DEFINITION('design','',#${cForm},#${prodDefCtx})`);
+      const cShape = nextId(); emit(cShape, `PRODUCT_DEFINITION_SHAPE('','',#${cDef})`);
+      const cAxis = AXIS2_PLACEMENT_3D('', pOrigin, dWorldZ, dWorldX);
+      const cRep = nextId(); emit(cRep, `ADVANCED_BREP_SHAPE_REPRESENTATION('${name}',(#${cAxis},#${solid}),#${ctxGeom})`);
+      const cSdr = nextId(); emit(cSdr, `SHAPE_DEFINITION_REPRESENTATION(#${cShape},#${cRep})`);
+      // Occurrence of the part in the assembly
+      const nauo = nextId(); emit(nauo, `NEXT_ASSEMBLY_USAGE_OCCURRENCE('${n+1}','${name}','',#${prodDef},#${cDef},$)`);
+      const occShape = nextId(); emit(occShape, `PRODUCT_DEFINITION_SHAPE('','',#${nauo})`);
+      const occAxis = AXIS2_PLACEMENT_3D('', pOrigin, dWorldZ, dWorldX);
+      const xform = nextId(); emit(xform, `ITEM_DEFINED_TRANSFORMATION('','',#${cAxis},#${occAxis})`);
+      const rel = nextId(); emit(rel, `(REPRESENTATION_RELATIONSHIP('','',#${cRep},#${asmRep})REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#${xform})SHAPE_REPRESENTATION_RELATIONSHIP())`);
+      const cdsr = nextId(); emit(cdsr, `CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#${rel},#${occShape})`);
+      partProducts.push(cProd);
+    });
+    const category = nextId();
+    emit(category, `PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(${[prod, ...partProducts].map(x=>'#'+x).join(',')}))`);
 
     // --- Assemble STEP file ---
     const header =
